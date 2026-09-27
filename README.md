@@ -17,7 +17,7 @@
 
 **Latest release**: November 30, 2026 • [version 7.12.1](https://github.com/groue/GRDB.swift/tree/v7.12.1) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 6 to GRDB 7](Documentation/GRDB7MigrationGuide.md)
 
-**Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ &bull; SQLite 3.20.0+ &bull; Swift 6.1+ / Xcode 16.3+
+**Requirements**: iOS 15.0+ / macOS 12.0+ / tvOS 15.0+ / watchOS 9.0+ &bull; SQLite 3.20.0+ &bull; Swift 6.1+ / Xcode 16.3+
 
 **Contact**:
 
