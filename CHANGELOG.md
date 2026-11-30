@@ -7,7 +7,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 
 #### 7.x Releases
 
-- `7.12.x` Releases - [7.12.0](#7120)
+- `7.12.x` Releases - [7.12.0](#7120) - [7.12.1](#7121)
 - `7.11.x` Releases - [7.11.0](#7110) - [7.11.1](#7111)
 - `7.10.x` Releases - [7.10.0](#7100)
 - `7.9.x` Releases - [7.9.0](#790)
@@ -143,6 +143,13 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - [0.110.0](#01100), ...
 
 ---
+
+## 7.12.1
+
+Released November 30, 2026
+
+- **New**: Optimize database read reentrancy checks by [@groue](https://github.com/groue) and [@renchris](https://github.com/renchris) in [#1897](https://github.com/groue/GRDB.swift/pull/1897)
+- **Fixed**: Ignore interruptions when entering the read-only mode by [@uveshm003](https://github.com/uveshm003) in [#1900](https://github.com/groue/GRDB.swift/pull/1900)
 
 ## 7.12.0
 
