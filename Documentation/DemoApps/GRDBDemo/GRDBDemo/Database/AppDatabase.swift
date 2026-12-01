@@ -141,8 +141,8 @@ extension AppDatabase {
                 }
                 
                 // Delete a random player
-                if Bool.random() {
-                    try Player.order(sql: "RANDOM()").limit(1).deleteAll(db)
+                if Bool.random(), let player = try Player.order(sql: "RANDOM()").fetchOne(db) {
+                    try player.delete(db)
                 }
                 
                 // Update some players
