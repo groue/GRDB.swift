@@ -635,7 +635,10 @@ class SharedValueObservationTests: GRDBTestCase {
         
         do {
             let recorder = publisher.record()
-            try XCTAssert(recorder.availableElements.get().isEmpty)
+            // Don't assert that no element is available yet: the shared
+            // observation notifies its last value from the `.task`
+            // scheduler, which can deliver it before the assertion runs.
+            // try XCTAssert(recorder.availableElements.get().isEmpty) <- WRONG
             try XCTAssertEqual(wait(for: recorder.next(), timeout: 1), 1)
             try dbQueue.write { try $0.execute(sql: "INSERT INTO player DEFAULT VALUES")}
             try XCTAssertEqual(wait(for: recorder.next(), timeout: 1), 2)
