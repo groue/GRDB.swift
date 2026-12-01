@@ -1,4 +1,4 @@
-// swift-tools-version:6.1
+// swift-tools-version:6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import Foundation
@@ -48,10 +48,10 @@ let package = Package(
     name: "GRDB",
     defaultLocalization: "en", // for tests
     platforms: [
-        .iOS(.v13),
-        .macOS(.v10_15),
-        .tvOS(.v13),
-        .watchOS(.v7),
+        .iOS(.v15),
+        .macOS(.v12),
+        .tvOS(.v15),
+        .watchOS(.v9),
     ],
     products: [
         // GRDB+SQLCipher: Delete the GRDBSQLite library
@@ -84,6 +84,8 @@ let package = Package(
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
                 .enableUpcomingFeature("MemberImportVisibility"),
+                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+                .enableUpcomingFeature("InferIsolatedConformances"),
             ]),
         .testTarget(
             name: "GRDBTests",
@@ -115,6 +117,5 @@ let package = Package(
                 .enableUpcomingFeature("InferSendableFromCaptures"),
                 .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
             ])
-    ],
-    swiftLanguageModes: [.v6]
+    ]
 )

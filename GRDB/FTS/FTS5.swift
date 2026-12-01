@@ -63,18 +63,9 @@ public struct FTS5 {
         /// Remove diacritics from Latin script characters. This
         /// option matches the raw "remove_diacritics=1" tokenizer argument.
         case removeLegacy
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
         /// Remove diacritics from Latin script characters. This
-        /// option matches the raw "remove_diacritics=2" tokenizer argument,
-        /// available from SQLite 3.27.0
+        /// option matches the raw "remove_diacritics=2" tokenizer argument.
         case remove
-        #else
-        /// Remove diacritics from Latin script characters. This
-        /// option matches the raw "remove_diacritics=2" tokenizer argument,
-        /// available from SQLite 3.27.0
-        @available(iOS 14, macOS 10.16, tvOS 14, *) // SQLite 3.27+
-        case remove
-        #endif
     }
     
     /// Creates an FTS5 module.

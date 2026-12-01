@@ -1,17 +1,17 @@
 // MARK: - Delete Callbacks
 
 extension MutablePersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func willDelete(_ db: Database) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func aroundDelete(_ db: Database, delete: () throws -> Bool) throws {
         _ = try delete()
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func didDelete(deleted: Bool) { }
 }

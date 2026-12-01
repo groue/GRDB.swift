@@ -92,8 +92,8 @@ public struct Configuration: Sendable {
     /// The default configuration label is nil.
     public var label: String?
     
-    /// A boolean value indicating whether SQLite 3.29+ interprets
-    /// double-quoted strings as string literals when they do not match any
+    /// A boolean value indicating whether SQLite interprets double-quoted
+    /// strings as string literals when they do not match any
     /// valid identifier.
     ///
     /// The default and recommended value is false:
@@ -105,9 +105,9 @@ public struct Configuration: Sendable {
     ///     """)
     /// ```
     ///
-    /// When true, or before SQLite version 3.29.0, double-quoted strings that
-    /// do not match any valid identifier are interpreted as string literals,
-    /// as in the example below. This is an SQLite
+    /// When true, double-quoted strings that do not match any valid
+    /// identifier are interpreted as string literals, as in the
+    /// example below. This is an SQLite
     /// [misfeature](https://sqlite.org/quirks.html#double_quoted_string_literals_are_accepted):
     ///
     /// ```swift

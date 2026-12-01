@@ -429,8 +429,19 @@ public struct AsyncValueObservation<Element: Sendable>: AsyncSequence, Sendable 
         var iterator: AsyncThrowingStream<Element, Error>.AsyncIterator
         let cancellable: AnyDatabaseCancellable
         
-        public mutating func next() async throws -> Element? {
+        // @concurrent in order to avoid a compiler error:
+        // > Sending 'self.iterator' risks causing data races
+        // On systems where `AsyncThrowingStream.Iterator.next(isolation:)`
+        // is available, `next(isolation:)` below is used instead.
+        @concurrent public mutating func next() async throws -> Element? {
             try await iterator.next()
+        }
+
+        @available(iOS 18, macOS 15, tvOS 18, watchOS 11, visionOS 2, *)
+        public mutating func next(
+            isolation actor: isolated (any Actor)?
+        ) async throws(any Error) -> Element? {
+            try await iterator.next(isolation: actor)
         }
     }
 }
@@ -512,7 +523,7 @@ extension DatabasePublishers {
         }
         
         public func receive<S>(subscriber: S)
-        where S: Subscriber & GRDBSendableMetatype,
+        where S: Subscriber & SendableMetatype,
               Failure == S.Failure,
               Output == S.Input
         {
@@ -525,7 +536,7 @@ extension DatabasePublishers {
     
     private class ValueSubscription<Downstream>:
         Subscription, @unchecked Sendable
-    where Downstream: Subscriber & GRDBSendableMetatype,
+    where Downstream: Subscriber & SendableMetatype,
           Downstream.Failure == Error
     {
         // @unchecked Sendable because `cancellable` and `state` are

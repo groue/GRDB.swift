@@ -9,7 +9,7 @@ final class JSONColumnTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -51,7 +51,7 @@ final class JSONColumnTests: GRDBTestCase {
             throw XCTSkip("JSON_EXTRACT is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON_EXTRACT is not available")
         }
 #endif
@@ -83,7 +83,7 @@ final class JSONColumnTests: GRDBTestCase {
             throw XCTSkip("JSON operators are not available")
         }
 #else
-        guard #available(iOS 16, macOS 13.2, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, macOS 13.2, tvOS 17, *) else {
             throw XCTSkip("JSON operators are not available")
         }
 #endif

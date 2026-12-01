@@ -334,7 +334,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// // Prints, for example, "3048000"
     /// print(Database.sqliteLibVersionNumber)
     /// ```
-    @inline(__always)
+    @inline(always)
     @inlinable
     public static var sqliteLibVersionNumber: CInt {
         sqlite3_libversion_number()

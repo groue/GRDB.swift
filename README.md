@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-    <a href="https://developer.apple.com/swift/"><img alt="Swift 6.1" src="https://img.shields.io/badge/swift-6.1-orange.svg?style=flat"></a>
+    <a href="https://developer.apple.com/swift/"><img alt="Swift 6.4" src="https://img.shields.io/badge/swift-6.4-orange.svg?style=flat"></a>
     <a href="https://github.com/groue/GRDB.swift/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/github/license/groue/GRDB.swift.svg?maxAge=2592000"></a>
     <a href="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml"><img alt="CI Status" src="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml/badge.svg?branch=master"></a>
 </p>
 
 **Latest release**: November 30, 2026 • [version 7.12.1](https://github.com/groue/GRDB.swift/tree/v7.12.1) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 6 to GRDB 7](Documentation/GRDB7MigrationGuide.md)
 
-**Requirements**: iOS 13.0+ / macOS 10.15+ / tvOS 13.0+ / watchOS 7.0+ &bull; SQLite 3.20.0+ &bull; Swift 6.1+ / Xcode 16.3+
+**Requirements**: iOS 15.0+ / macOS 12.0+ / tvOS 15.0+ / watchOS 9.0+ &bull; SQLite 3.36.0+ &bull; Swift 6.4+ / Xcode 27.0+
 
 **Contact**:
 
@@ -2181,8 +2181,6 @@ For more information about batch updates, see [Update Requests](#update-requests
 
 [UPSERT](https://www.sqlite.org/lang_UPSERT.html) is an SQLite feature that causes an INSERT to behave as an UPDATE or a no-op if the INSERT would violate a uniqueness constraint (primary key or unique index).
 
-> **Note**: Upsert apis are available from SQLite 3.35.0+: iOS 15.0+, macOS 12.0+, tvOS 15.0+, watchOS 8.0+, or with a [custom SQLite build] or [SQLCipher](#encryption).
->
 > **Note**: With regard to [persistence callbacks](#available-callbacks), an upsert behaves exactly like an insert. In particular: the `aroundInsert(_:)` and `didInsert(_:)` callbacks report the rowid of the inserted or updated row; `willUpdate`, `aroundUpdate`, `didUpdate` are not called.
 
 [PersistableRecord] provides three upsert methods:
@@ -2274,8 +2272,6 @@ For more information about batch updates, see [Update Requests](#update-requests
 ### Persistence Methods and the `RETURNING` clause
 
 SQLite is able to return values from an inserted, updated, or deleted row, with the [`RETURNING` clause](https://www.sqlite.org/lang_returning.html).
-
-> **Note**: Support for the `RETURNING` clause is available from SQLite 3.35.0+: iOS 15.0+, macOS 12.0+, tvOS 15.0+, watchOS 8.0+, or with a [custom SQLite build] or [SQLCipher](#encryption).
 
 The `RETURNING` clause helps deal with database features such as auto-incremented ids, default values, and [generated columns](https://sqlite.org/gencol.html). You can, for example, insert a few columns and fetch the default or generated ones in one step.
 
@@ -4586,20 +4582,15 @@ try Player.customRequest().fetchAll(db) // [Player]
 Encryption
 ==========
 
-**GRDB can encrypt your database with [SQLCipher](http://sqlcipher.net) v3.4+.**
+**GRDB can encrypt your database with [SQLCipher](http://sqlcipher.net) v4.5+.**
 
 To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), you must fork GRDB, and modify `Package.swift`. Instructions are in the file itself, in comments that contain "GRDB+SQLCipher".
 
 To use SQLCipher with [CocoaPods](http://cocoapods.org/), specify in your `Podfile`:
 
 ```ruby
-# GRDB with SQLCipher 4
 pod 'GRDB.swift/SQLCipher'
-pod 'SQLCipher', '~> 4.0'
-
-# GRDB with SQLCipher 3
-pod 'GRDB.swift/SQLCipher'
-pod 'SQLCipher', '~> 3.4'
+pod 'SQLCipher', '~> 4.5'
 ```
 
 Make sure you remove any existing `pod 'GRDB.swift'` from your Podfile. `GRDB.swift/SQLCipher` must be the only active GRDB pod in your whole project, or you will face linker or runtime errors, due to the conflicts between SQLCipher and the system SQLite.

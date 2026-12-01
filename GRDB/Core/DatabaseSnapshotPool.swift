@@ -272,7 +272,6 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
         readerPool?.forEach { $0.interrupt() }
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ value: (Database) throws -> T) throws -> T {
         GRDBPrecondition(currentReader == nil, "Database methods are not reentrant.")
         guard let readerPool else {

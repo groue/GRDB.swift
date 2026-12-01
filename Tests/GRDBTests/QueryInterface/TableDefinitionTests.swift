@@ -51,7 +51,7 @@ class TableDefinitionTests: GRDBTestCase {
             throw XCTSkip("STRICT tables are not available")
         }
         #if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
-        guard #available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) else {
+        guard #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) else {
             throw XCTSkip("STRICT tables are not available")
         }
         #endif
@@ -357,15 +357,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
     
     func testColumnGeneratedAs() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3031000 else {
-            throw XCTSkip("Generated columns are not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("Generated columns are not available")
-        }
-#endif
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inTransaction { db in
             try db.create(table: "test") { t in
@@ -793,9 +784,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
 
     func testAlterTableRenameColumn() throws {
-        guard Database.sqliteLibVersionNumber >= 3025000 else {
-            throw XCTSkip("ALTER TABLE RENAME COLUMN is not available")
-        }
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(table: "test") { t in
@@ -816,9 +804,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
 
     func testAlterTableRenameColumnInvalidatesSchemaCache() throws {
-        guard Database.sqliteLibVersionNumber >= 3025000 else {
-            throw XCTSkip("ALTER TABLE RENAME COLUMN is not available")
-        }
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(table: "test") { t in
@@ -834,15 +819,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
     
     func testAlterTableAddGeneratedVirtualColumn() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3031000 else {
-            throw XCTSkip("Generated columns are not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("Generated columns are not available")
-        }
-#endif
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(table: "test") { t in
@@ -870,14 +846,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
     
     func testAlterTableDropColumn() throws {
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("ALTER TABLE DROP COLUMN is not available")
-        }
-        #if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("ALTER TABLE DROP COLUMN is not available")
-        }
-        #endif
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(table: "test") { t in
@@ -894,14 +862,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
     
     func testAlterTableDropColumnInvalidatesSchemaCache() throws {
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("ALTER TABLE DROP COLUMN is not available")
-        }
-        #if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("ALTER TABLE DROP COLUMN is not available")
-        }
-        #endif
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(table: "test") { t in

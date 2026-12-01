@@ -237,8 +237,7 @@ extension DatabaseValue: StatementBinding {
 
 extension DatabaseValue: Sendable { }
 
-// @unchecked Sendable because Data is not Sendable in all target OS
-extension DatabaseValue.Storage: @unchecked Sendable { }
+extension DatabaseValue.Storage: Sendable { }
 
 // MARK: - Hashable & Equatable
 

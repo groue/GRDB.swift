@@ -92,8 +92,8 @@ extension Database {
     ///     let moreThanThirtyCount = try Int.fetchOne(statement, arguments: [30])!
     ///
     /// - parameter sql: An SQL string.
-    /// - parameter prepFlags: Flags for sqlite3_prepare_v3 (available from
-    ///   SQLite 3.20.0, see <http://www.sqlite.org/c3ref/prepare.html>)
+    /// - parameter prepFlags: Flags for `sqlite3_prepare_v3` see
+    ///   <http://www.sqlite.org/c3ref/prepare.html>.
     /// - returns: A prepared statement.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     func makeStatement(sql: String, prepFlags: CUnsignedInt) throws -> Statement {

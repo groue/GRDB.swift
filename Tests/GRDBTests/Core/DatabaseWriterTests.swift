@@ -197,14 +197,6 @@ class DatabaseWriterTests : GRDBTestCase {
     }
 
     func testVacuumInto() throws {
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        
         func testVacuumInto(writer: some DatabaseWriter) throws {
             var migrator = DatabaseMigrator()
             migrator.registerMigration("init") { db in
@@ -363,13 +355,7 @@ class DatabaseWriterTests : GRDBTestCase {
         try await test(setup(makeDatabasePool()))
     }
     
-    @available(iOS 14, macOS 10.16, tvOS 14, *) // async + vacuum into
     func testAsyncAwait_vacuumInto() async throws {
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        
         func setup<T: DatabaseWriter>(_ dbWriter: T) throws -> T {
             try dbWriter.write { db in
                 try db.execute(sql: "CREATE TABLE t (id INTEGER PRIMARY KEY)")

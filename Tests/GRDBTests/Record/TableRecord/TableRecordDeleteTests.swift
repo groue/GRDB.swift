@@ -445,16 +445,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchStatement_table() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -479,16 +469,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchStatement_view() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -513,16 +493,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchCursor_table() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         try dbQueue.inDatabase { db in
@@ -564,15 +534,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchCursor_view() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
         // Views need a schema source
         dbConfiguration.schemaSource = ViewSchemaSource()
         
@@ -617,16 +578,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchArray_table() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try Person(id: 1, name: "Arthur", email: "arthur@example.com").insert(db)
@@ -645,15 +596,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchArray_view() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
         // Views need a schema source
         dbConfiguration.schemaSource = ViewSchemaSource()
         
@@ -675,16 +617,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchSet_table() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try Person(id: 1, name: "Arthur", email: "arthur@example.com").insert(db)
@@ -701,15 +633,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchSet_view() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
         // Views need a schema source
         dbConfiguration.schemaSource = ViewSchemaSource()
         
@@ -729,16 +652,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchIds_table() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try Person(id: 1, name: "Arthur", email: "arthur@example.com").insert(db)
@@ -752,15 +665,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testRequestDeleteAndFetchIds_view() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
         // Views need a schema source
         dbConfiguration.schemaSource = ViewSchemaSource()
         
@@ -839,16 +743,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     
     // TODO: duplicate test with views?
     func testJoinedRequestDeleteAndFetch() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         try makeDatabaseQueue().inDatabase { db in
             struct Player: MutablePersistableRecord, FetchableRecord {
                 static let team = belongsTo(Team.self)
@@ -1006,16 +900,6 @@ class TableRecordDeleteTests: GRDBTestCase {
     }
     
     func testGroupedRequestDeleteAndFetchCursor() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         try makeDatabaseQueue().inDatabase { db in
             struct Player: MutablePersistableRecord, FetchableRecord {
                 func encode(to container: inout PersistenceContainer) { preconditionFailure("should not be called") }

@@ -47,7 +47,7 @@ extension Decimal: DatabaseValueConvertible {
 
 /// Decimal adopts StatementColumnConvertible
 extension Decimal: StatementColumnConvertible {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         switch sqlite3_column_type(sqliteStatement, index) {

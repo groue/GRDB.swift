@@ -20,7 +20,7 @@ public struct TableOptions: OptionSet, Sendable {
     public static let strict = TableOptions(rawValue: 1 << 3)
 #else
     /// Creates a [STRICT](https://www.sqlite.org/stricttables.html) table.
-    @available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) // SQLite 3.37+
+    @available(iOS 15.4, macOS 12.4, tvOS 15.4, *) // SQLite 3.37+
     public static let strict = TableOptions(rawValue: 1 << 3)
 #endif
 }

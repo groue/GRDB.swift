@@ -126,7 +126,7 @@ public protocol StatementColumnConvertible {
 extension StatementColumnConvertible {
     // `Optional` overrides this default behavior.
     /// Default implementation fails on decoding NULL.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public static func fromStatement(_ sqliteStatement: SQLiteStatement, atUncheckedIndex index: CInt) -> Self? {
         if sqlite3_column_type(sqliteStatement, index) == SQLITE_NULL {
@@ -153,7 +153,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
             context: context())
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecode(
         fromRow row: Row,
@@ -170,7 +170,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
         return try row.fastDecode(Self.self, atUncheckedIndex: index)
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecode(
         fromStatement sqliteStatement: SQLiteStatement,
@@ -186,7 +186,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
     }
     
     // Support for Decodable
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecodeIfPresent(
         fromRow row: Row,

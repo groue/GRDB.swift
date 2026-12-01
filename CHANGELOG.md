@@ -144,6 +144,16 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 
 ---
 
+## Unreleased
+
+- **New**: Xcode 27 compatibility
+- **New**: Bump custom SQLite build to version 3.54.1
+- **New**: `sum(_:orderBy:filter:)` and `total(_:orderBy:filter:)` are available with the system SQLite, from iOS 26, macOS 26, tvOS 26, watchOS 26, and visionOS 26.
+- **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
+- **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
+- **Breaking Change**: Raise minimal SQLite version to 3.36.0
+- **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
+
 ## 7.12.1
 
 Released November 30, 2026

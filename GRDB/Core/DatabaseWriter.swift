@@ -97,7 +97,6 @@ public protocol DatabaseWriter: DatabaseReader {
     ///
     /// - parameter updates: A closure which accesses the database.
     /// - throws: The error thrown by `updates`.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T
     
     /// Executes database operations, and returns their result after they have
@@ -170,7 +169,6 @@ public protocol DatabaseWriter: DatabaseReader {
     ///
     /// - parameter updates: A closure which accesses the database.
     /// - throws: The error thrown by `updates`.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T
     
     /// Executes database operations, and returns their result after they have
@@ -412,7 +410,6 @@ extension DatabaseWriter {
     /// - throws: The error thrown by `updates`, or any ``DatabaseError`` that
     ///   would happen while establishing the database access or committing
     ///   the transaction.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func write<T>(_ updates: (Database) throws -> T) throws -> T {
         try writeWithoutTransaction { db in
             var result: T?
@@ -527,7 +524,6 @@ extension DatabaseWriter {
     // MARK: - Erasing the content of the database
     
     /// Erase the database: delete all content, drop all tables, etc.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func erase() throws {
         try barrierWriteWithoutTransaction { try $0.erase() }
     }
@@ -538,22 +534,10 @@ extension DatabaseWriter {
     /// disk space.
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html>
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func vacuum() throws {
         try writeWithoutTransaction { try $0.execute(sql: "VACUUM") }
     }
     
-    // VACUUM INTO was introduced in SQLite 3.27.0:
-    // https://www.sqlite.org/releaselog/3_27_0.html
-    //
-    // Old versions of SQLCipher won't have it, but I don't know how to perform
-    // availability checks that depend on the version of the SQLCipher CocoaPod
-    // chosen by the application. So let's just have the method fail at runtime.
-    //
-    // This method is declared on DatabaseWriter instead of DatabaseReader,
-    // so that it is not available on DatabaseSnaphot. VACUUM INTO is not
-    // available inside the transaction that is kept open by DatabaseSnaphot.
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Creates a new database file at the specified path with a minimum
     /// amount of disk space.
     ///
@@ -563,27 +547,11 @@ extension DatabaseWriter {
     /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
     ///
     /// - Parameter filePath: file path for new database
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func vacuum(into filePath: String) throws {
         try writeWithoutTransaction {
             try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
         }
     }
-#else
-    /// Creates a new database file at the specified path with a minimum
-    /// amount of disk space.
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
-    ///
-    /// - Parameter filePath: file path for new database
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
-    @available(iOS 14, macOS 10.16, tvOS 14, *)
-    public func vacuum(into filePath: String) throws {
-        try writeWithoutTransaction {
-            try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
-        }
-    }
-#endif
     
     // MARK: - Database Observation
     
@@ -666,7 +634,6 @@ extension DatabaseWriter {
         try await writeWithoutTransaction { try $0.execute(sql: "VACUUM") }
     }
     
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Creates a new database file at the specified path with a minimum
     /// amount of disk space.
     ///
@@ -681,19 +648,6 @@ extension DatabaseWriter {
             try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
         }
     }
-#else
-    /// Creates a new database file at the specified path with a minimum
-    /// amount of disk space.
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
-    ///
-    /// - Parameter filePath: file path for new database
-    public func vacuum(into filePath: String) async throws {
-        try await writeWithoutTransaction {
-            try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
-        }
-    }
-#endif
 }
 
 #if canImport(Combine)
@@ -880,7 +834,6 @@ extension AnyDatabaseWriter: DatabaseReader {
         base.interrupt()
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ value: (Database) throws -> T) throws -> T {
         try base.read(value)
     }
@@ -897,7 +850,6 @@ extension AnyDatabaseWriter: DatabaseReader {
         base.asyncRead(value)
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func unsafeRead<T>(_ value: (Database) throws -> T) throws -> T {
         try base.unsafeRead(value)
     }
@@ -931,7 +883,6 @@ extension AnyDatabaseWriter: DatabaseReader {
 }
 
 extension AnyDatabaseWriter: DatabaseWriter {
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T {
         try base.writeWithoutTransaction(updates)
     }
@@ -942,7 +893,6 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try await base.writeWithoutTransaction(updates)
     }
 
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T {
         try base.barrierWriteWithoutTransaction(updates)
     }

@@ -224,7 +224,6 @@ extension DatabaseQueue: DatabaseReader {
     
     // MARK: - Reading from Database
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ value: (Database) throws -> T) throws -> T {
         try writer.sync { db in
             try db.isolated(readOnly: true) {
@@ -272,7 +271,6 @@ extension DatabaseQueue: DatabaseReader {
         }
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func unsafeRead<T>(_ value: (Database) throws -> T) rethrows -> T {
         try writer.sync(value)
     }
@@ -391,7 +389,6 @@ extension DatabaseQueue: DatabaseWriter {
         }
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T {
         try writer.sync(updates)
     }
@@ -402,7 +399,6 @@ extension DatabaseQueue: DatabaseWriter {
         try await writer.execute(updates)
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T {
         try writer.sync(updates)
     }

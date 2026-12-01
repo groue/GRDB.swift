@@ -117,7 +117,7 @@ extension Int: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -156,7 +156,7 @@ extension Int8: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -195,7 +195,7 @@ extension Int16: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -234,7 +234,7 @@ extension Int32: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -316,7 +316,7 @@ extension UInt: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -355,7 +355,7 @@ extension UInt8: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -394,7 +394,7 @@ extension UInt16: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -433,7 +433,7 @@ extension UInt32: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)
@@ -472,7 +472,7 @@ extension UInt64: DatabaseValueConvertible, StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         let int64 = sqlite3_column_int64(sqliteStatement, index)

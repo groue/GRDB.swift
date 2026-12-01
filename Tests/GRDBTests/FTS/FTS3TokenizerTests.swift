@@ -95,11 +95,7 @@ class FTS3TokenizerTests: GRDBTestCase {
         }
     }
     
-    #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(virtualTable: "documents", using: FTS3()) { t in
@@ -119,32 +115,7 @@ class FTS3TokenizerTests: GRDBTestCase {
             XCTAssertTrue(match(db, "jérôme", "JÉRÔME"))
         }
     }
-    #else
-    func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
-        let dbQueue = try makeDatabaseQueue()
-        try dbQueue.inDatabase { db in
-            try db.create(virtualTable: "documents", using: FTS3()) { t in
-                t.tokenizer = .unicode61(diacritics: .remove)
-            }
-            
-            // simple match
-            XCTAssertTrue(match(db, "abcDÉF", "abcDÉF"))
-            
-            // English stemming
-            XCTAssertFalse(match(db, "database", "databases"))
-            
-            // diacritics in latin characters
-            XCTAssertTrue(match(db, "eéÉ", "Èèe"))
-            
-            // unicode case
-            XCTAssertTrue(match(db, "jérôme", "JÉRÔME"))
-        }
-    }
-    #endif
-
+    
     func testUnicode61TokenizerSeparators() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in

@@ -1,17 +1,17 @@
 // MARK: - Insert Callbacks
 
 extension MutablePersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public mutating func willInsert(_ db: Database) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func aroundInsert(_ db: Database, insert: () throws -> InsertionSuccess) throws {
         _ = try insert()
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public mutating func didInsert(_ inserted: InsertionSuccess) { }
 }
@@ -90,7 +90,6 @@ extension MutablePersistableRecord {
 // MARK: - Insert and Fetch
 
 extension MutablePersistableRecord {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Executes an `INSERT RETURNING` statement, and returns a new record built
     /// from the inserted row.
     ///
@@ -325,255 +324,6 @@ extension MutablePersistableRecord {
     ///   error thrown by the persistence callbacks defined by the record type.
     /// - precondition: The result of `select` is not empty.
     @inlinable // allow specialization so that empty callbacks are removed
-    public mutating func insertAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        fetch: (Statement) throws -> T,
-        select: (DatabaseComponents) throws -> [any SQLSelectable]
-    ) throws -> T
-    where Self: TableRecord
-    {
-        try insertAndFetch(db, onConflict: conflictResolution, selection: select(Self.databaseComponents), fetch: fetch)
-    }
-#else
-    /// Executes an `INSERT RETURNING` statement, and returns a new record built
-    /// from the inserted row.
-    ///
-    /// This method is equivalent to ``insertAndFetch(_:onConflict:as:)``,
-    /// with `Self` as the `returnedType` argument:
-    ///
-    /// ```swift
-    /// // Equivalent
-    /// let insertedPlayer = try player.insertAndFetch(db)
-    /// let insertedPlayer = try player.insertAndFetch(db, as: Player.self)
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - returns: The inserted record.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the insertion failed due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func insertAndFetch(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil)
-    throws -> Self
-    where Self: FetchableRecord
-    {
-        var result = self
-        return try result.insertAndFetch(db, onConflict: conflictResolution, as: Self.self)
-    }
-    
-    /// Executes an `INSERT RETURNING` statement, and returns a new record built
-    /// from the inserted row.
-    ///
-    /// This method helps deal with default column values and
-    /// generated columns.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // A table with an auto-incremented primary key and a default value
-    /// try dbQueue.write { db in
-    ///     try db.execute(sql: """
-    ///         CREATE TABLE player(
-    ///           id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ///           name TEXT,
-    ///           score INTEGER DEFAULT 1000)
-    ///         """)
-    /// }
-    ///
-    /// // A player with partial database information
-    /// struct PartialPlayer: MutablePersistableRecord {
-    ///     static let databaseTableName = "player"
-    ///     var name: String
-    /// }
-    ///
-    /// // A full player, with all database information
-    /// struct Player: TableRecord, FetchableRecord {
-    ///     var id: Int64
-    ///     var name: String
-    ///     var score: Int
-    /// }
-    ///
-    /// // Insert a partial player, get a full one
-    /// try dbQueue.write { db in
-    ///     var partialPlayer = PartialPlayer(name: "Alice")
-    ///
-    ///     // INSERT INTO player (name) VALUES ('Alice') RETURNING *
-    ///     let player = try partialPlayer.insertAndFetch(db, as: Player.self)
-    ///     print(player.id)    // The inserted id
-    ///     print(player.name)  // The inserted name
-    ///     print(player.score) // The default score
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter returnedType: The type of the returned record.
-    /// - returns: A record of type `returnedType`.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the insertion failed due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public mutating func insertAndFetch<T: FetchableRecord & TableRecord>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        as returnedType: T.Type)
-    throws -> T
-    {
-        let record = self
-        return try insertAndFetch(db, onConflict: conflictResolution, selection: T.databaseSelection) {
-            if let result = try T.fetchOne($0) {
-                return result
-            }
-            throw record.recordNotFound(db)
-        }
-    }
-    
-    /// Executes an `INSERT RETURNING` statement, and returns the selected
-    /// columns from the inserted row.
-    ///
-    /// This method helps deal with default column values and
-    /// generated columns.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // A table with an auto-incremented primary key and a default value
-    /// try dbQueue.write { db in
-    ///     try db.execute(sql: """
-    ///         CREATE TABLE player(
-    ///           id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ///           name TEXT,
-    ///           score INTEGER DEFAULT 1000)
-    ///         """)
-    /// }
-    ///
-    /// // A player with partial database information
-    /// struct PartialPlayer: MutablePersistableRecord {
-    ///     static let databaseTableName = "player"
-    ///     var name: String
-    /// }
-    ///
-    /// // Insert a partial player, get the inserted score
-    /// try dbQueue.write { db in
-    ///     var partialPlayer = PartialPlayer(name: "Alice")
-    ///
-    ///     // INSERT INTO player (name) VALUES ('Alice') RETURNING score
-    ///     let score = try partialPlayer.insertAndFetch(db, selection: [Column("score")]) { statement in
-    ///         try Int.fetchOne(statement)
-    ///     }
-    ///     print(score) // The inserted score
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - parameter fetch: A closure that executes its ``Statement`` argument.
-    ///   If the conflict policy is `IGNORE`, the statement may return no row.
-    /// - returns: The result of the `fetch` function.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type.
-    /// - precondition: `selection` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public mutating func insertAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T)
-    throws -> T
-    {
-        GRDBPrecondition(!selection.isEmpty, "Invalid empty selection")
-        
-        try willSave(db)
-        
-        var success: (inserted: InsertionSuccess, returned: T)?
-        try aroundSave(db) {
-            success = try insertAndFetchWithCallbacks(
-                db, onConflict: conflictResolution,
-                selection: selection,
-                fetch: fetch)
-            return PersistenceSuccess(success!.inserted)
-        }
-        
-        guard let success else {
-            try persistenceCallbackMisuse("aroundSave")
-        }
-        didSave(PersistenceSuccess(success.inserted))
-        return success.returned
-    }
-    
-    /// Executes an `INSERT RETURNING` statement, and returns the selected
-    /// columns from the inserted row.
-    ///
-    /// This method helps deal with default column values and
-    /// generated columns.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // A table with an auto-incremented primary key and a default value
-    /// try dbQueue.write { db in
-    ///     try db.execute(sql: """
-    ///         CREATE TABLE player(
-    ///           id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ///           name TEXT,
-    ///           score INTEGER DEFAULT 1000)
-    ///         """)
-    /// }
-    ///
-    /// // A player with partial database information
-    /// struct PartialPlayer: MutablePersistableRecord {
-    ///     static let databaseTableName = "player"
-    ///     var name: String
-    ///
-    ///     enum Columns {
-    ///         static let score = Column("score")
-    ///     }
-    /// }
-    ///
-    /// // Insert a partial player, get the inserted score
-    /// try dbQueue.write { db in
-    ///     var partialPlayer = PartialPlayer(name: "Alice")
-    ///
-    ///     // INSERT INTO player (name) VALUES ('Alice') RETURNING score
-    ///     let score = try partialPlayer.insertAndFetch(db) { statement in
-    ///         try Int.fetchOne(statement)
-    ///     } select: {
-    ///         [$0.score]
-    ///     }
-    ///     print(score) // The inserted score
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter fetch: A closure that executes its ``Statement`` argument.
-    ///   If the conflict policy is `IGNORE`, the statement may return no row.
-    /// - parameter select: A closure that returns the returned columns
-    ///   (must not be empty).
-    /// - returns: The result of the `fetch` function.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type.
-    /// - precondition: The result of `select` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public mutating func insertAndFetch<T>(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -588,7 +338,6 @@ extension MutablePersistableRecord {
             selection: select(Self.databaseComponents),
             fetch: fetch)
     }
-#endif
 }
 
 // MARK: - Internals

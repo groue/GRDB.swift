@@ -163,8 +163,8 @@ public final class Statement {
     ///   containing SQL.
     /// - parameter statementEnd: Upon success, the pointer to the next
     ///   statement in the C string.
-    /// - parameter prepFlags: Flags for sqlite3_prepare_v3 (available from
-    ///   SQLite 3.20.0, see <http://www.sqlite.org/c3ref/prepare.html>)
+    /// - parameter prepFlags: Flags for `sqlite3_prepare_v3` see
+    ///   <http://www.sqlite.org/c3ref/prepare.html>.
     /// - throws: DatabaseError in case of compilation error.
     required init?(
         database: Database,

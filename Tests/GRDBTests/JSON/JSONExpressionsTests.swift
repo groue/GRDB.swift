@@ -12,7 +12,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -80,7 +80,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -141,7 +141,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -196,7 +196,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, macOS 13.2, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, macOS 13.2, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -489,7 +489,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -524,7 +524,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -600,7 +600,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -643,7 +643,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -752,7 +752,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -868,7 +868,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -984,7 +984,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1100,7 +1100,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1203,7 +1203,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1286,7 +1286,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1726,7 +1726,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1810,7 +1810,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1853,7 +1853,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1962,7 +1962,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -1997,7 +1997,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2040,7 +2040,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2109,7 +2109,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2156,7 +2156,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2187,7 +2187,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2241,7 +2241,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2404,7 +2404,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2431,7 +2431,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, tvOS 17, *) else {
             throw XCTSkip("JSON support is not available")
         }
 #endif
@@ -2508,7 +2508,7 @@ final class JSONExpressionsTests: GRDBTestCase {
             throw XCTSkip("JSON support is not available")
         }
 #else
-        guard #available(iOS 16, macOS 12, tvOS 17, watchOS 9, *) else {
+        guard #available(iOS 16, macOS 12, tvOS 17, *) else {
             throw XCTSkip("JSON support or generated columns are not available")
         }
         
@@ -2626,7 +2626,7 @@ final class JSONExpressionsTests: GRDBTestCase {
 //             throw XCTSkip("JSON support is not available")
 //         }
 // #else
-//         guard #available(iOS 16, tvOS 17, watchOS 9, *) else {
+//         guard #available(iOS 16, tvOS 17, *) else {
 //             throw XCTSkip("JSON support is not available")
 //         }
 // #endif
