@@ -213,7 +213,6 @@ extension MutablePersistableRecord {
 // MARK: - Update and Fetch
 
 extension MutablePersistableRecord {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Executes an `UPDATE RETURNING` statement on all columns, and returns a
     /// new record built from the updated row.
     ///
@@ -467,319 +466,6 @@ extension MutablePersistableRecord {
     ///   primary key does not match any row in the database.
     /// - precondition: `selection` is not empty.
     @inlinable // allow specialization so that empty callbacks are removed
-    public func updateAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T)
-    throws -> T
-    {
-        let databaseTableName = type(of: self).databaseTableName
-        let columns = try db.columns(in: databaseTableName).map(\.name)
-        return try updateAndFetch(
-            db, onConflict: conflictResolution,
-            columns: columns,
-            selection: selection,
-            fetch: fetch)
-    }
-    
-    /// Modifies the record according to the provided `modify` closure, and
-    /// executes an `UPDATE RETURNING` statement that updates the modified
-    /// columns, if and only if the record was modified. The method returns a
-    /// new record built from the updated row.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - parameter fetch: A function that executes its ``Statement`` argument.
-    /// - parameter modify: A closure that modifies the record.
-    /// - returns: The result of the `fetch` function, or nil if the record 
-    ///   has no change.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    /// - precondition: `selection` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    public mutating func updateChangesAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T,
-        modify: (inout Self) throws -> Void)
-    throws -> T?
-    {
-        let container = try PersistenceContainer(db, self)
-        try modify(&self)
-        return try updateChangesAndFetch(
-            db, onConflict: conflictResolution,
-            from: container,
-            selection: selection,
-            fetch: fetch)
-    }
-#else
-    /// Executes an `UPDATE RETURNING` statement on all columns, and returns a
-    /// new record built from the updated row.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - returns: The updated record.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the update fails due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func updateAndFetch(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil)
-    throws -> Self
-    where Self: FetchableRecord
-    {
-        try updateAndFetch(db, onConflict: conflictResolution, as: Self.self)
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement on all columns, and returns a
-    /// new record built from the updated row.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter returnedType: The type of the returned record.
-    /// - returns: A record of type `returnedType`.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the update fails due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func updateAndFetch<T: FetchableRecord & TableRecord>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        as returnedType: T.Type)
-    throws -> T
-    {
-        try updateAndFetch(db, onConflict: conflictResolution, selection: T.databaseSelection) {
-            if let result = try T.fetchOne($0) {
-                return result
-            }
-            throw recordNotFound(db)
-        }
-    }
-    
-    /// Modifies the record according to the provided `modify` closure, and
-    /// executes an `UPDATE RETURNING` statement that updates the modified
-    /// columns, if and only if the record was modified. The method returns a
-    /// new record built from the updated row.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter modify: A closure that modifies the record.
-    /// - returns: An updated record, or nil if the record has no change.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the update fails due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public mutating func updateChangesAndFetch(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        modify: (inout Self) throws -> Void)
-    throws -> Self?
-    where Self: FetchableRecord
-    {
-        try updateChangesAndFetch(db, onConflict: conflictResolution, as: Self.self, modify: modify)
-    }
-    
-    /// Modifies the record according to the provided `modify` closure, and
-    /// executes an `UPDATE RETURNING` statement that updates the modified
-    /// columns, if and only if the record was modified. The method returns a
-    /// new record built from the updated row.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter returnedType: The type of the returned record.
-    /// - parameter modify: A closure that modifies the record.
-    /// - returns: A record of type `returnedType`, or nil if the record has
-    ///   no change.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    ///   ``RecordError/recordNotFound(databaseTableName:key:)`` can be
-    ///   thrown if the update fails due to the IGNORE conflict policy.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public mutating func updateChangesAndFetch<T: FetchableRecord & TableRecord>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        as returnedType: T.Type,
-        modify: (inout Self) throws -> Void)
-    throws -> T?
-    {
-        let record = self
-        return try updateChangesAndFetch(
-            db, onConflict: conflictResolution,
-            selection: T.databaseSelection,
-            fetch: {
-                if let result = try T.fetchOne($0) {
-                    return result
-                }
-                throw record.recordNotFound(db)
-            },
-            modify: modify)
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement on the provided columns, and
-    /// returns the selected columns from the updated row.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// try dbQueue.write { db in
-    ///     // UPDATE player SET score = ... RETURNING totalScore
-    ///     let totalScore = try player.updateAndFetch(
-    ///         db, columns: ["score"],
-    ///         selection: [Column("totalScore")],
-    ///         fetch: { statement in
-    ///             try Int.fetchOne(statement)
-    ///         })
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter columns: The columns to update.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - parameter fetch: A function that executes its ``Statement`` argument.
-    /// - returns: The result of the `fetch` function.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    /// - precondition: `selection` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func updateAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        columns: some Collection<String>,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T
-    ) throws -> T {
-        GRDBPrecondition(!selection.isEmpty, "Invalid empty selection")
-        
-        try willSave(db)
-        
-        var success: (updated: PersistenceSuccess, returned: T)?
-        try aroundSave(db) {
-            success = try updateAndFetchWithCallbacks(
-                db, onConflict: conflictResolution,
-                columns: Set(columns),
-                selection: selection,
-                fetch: fetch)
-            return success!.updated
-        }
-        
-        guard let success else {
-            try persistenceCallbackMisuse("aroundSave")
-        }
-        didSave(success.updated)
-        return success.returned
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement on the provided columns, and
-    /// returns the selected columns from the updated row.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// try dbQueue.write { db in
-    ///     // UPDATE player SET score = ... RETURNING totalScore
-    ///     let totalScore = try player.updateAndFetch(
-    ///         db, columns: [Column("score")],
-    ///         selection: [Column("totalScore")],
-    ///         fetch: { statement in
-    ///             try Int.fetchOne(statement)
-    ///         })
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter columns: The columns to update.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - parameter fetch: A function that executes its ``Statement`` argument.
-    /// - returns: The result of the `fetch` function.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    /// - precondition: `selection` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func updateAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        columns: some Collection<some ColumnExpression>,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T
-    ) throws -> T {
-        try updateAndFetch(
-            db, onConflict: conflictResolution,
-            columns: columns.map(\.name),
-            selection: selection,
-            fetch: fetch)
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement on all columns, and returns the
-    /// selected columns from the updated row.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// try dbQueue.write { db in
-    ///     // UPDATE player SET ... RETURNING totalScore
-    ///     let totalScore = try player.updateAndFetch(db, selection: [Column("totalScore")]) { statement in
-    ///         try Int.fetchOne(statement)
-    ///     }
-    /// }
-    /// ```
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution. If
-    ///   nil, <doc:/MutablePersistableRecord/persistenceConflictPolicy-1isyv>
-    ///   is used.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - parameter fetch: A function that executes its ``Statement`` argument.
-    /// - returns: The result of the `fetch` function.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs, or any
-    ///   error thrown by the persistence callbacks defined by the record type,
-    ///   or ``RecordError/recordNotFound(databaseTableName:key:)`` if the
-    ///   primary key does not match any row in the database.
-    /// - precondition: `selection` is not empty.
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetch<T>(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -816,7 +502,6 @@ extension MutablePersistableRecord {
     ///   primary key does not match any row in the database.
     /// - precondition: `selection` is not empty.
     @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public mutating func updateChangesAndFetch<T>(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -833,13 +518,11 @@ extension MutablePersistableRecord {
             selection: selection,
             fetch: fetch)
     }
-#endif
 }
 
 // MARK: - Internals
 
 extension MutablePersistableRecord {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     @inlinable // allow specialization so that empty callbacks are removed
     func updateChangesAndFetch<T>(
         _ db: Database,
@@ -860,29 +543,6 @@ extension MutablePersistableRecord {
             selection: selection,
             fetch: fetch)
     }
-#else
-    @inlinable // allow specialization so that empty callbacks are removed
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    func updateChangesAndFetch<T>(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution?,
-        from container: PersistenceContainer,
-        selection: [any SQLSelectable],
-        fetch: (Statement) throws -> T)
-    throws -> T?
-    {
-        let changes = try PersistenceContainer(db, self).changesIterator(from: container)
-        let changedColumns: Set<String> = changes.reduce(into: []) { $0.insert($1.0) }
-        if changedColumns.isEmpty {
-            return nil
-        }
-        return try updateAndFetch(
-            db, onConflict: conflictResolution,
-            columns: changedColumns,
-            selection: selection,
-            fetch: fetch)
-    }
-#endif
     
     /// Executes an `UPDATE` statement, and runs update callbacks.
     @inlinable // allow specialization so that empty callbacks are removed

@@ -608,42 +608,6 @@ class DatabaseRegionTests : GRDBTestCase {
         }
     }
     
-    func testRowIdNameInSelectStatement() throws {
-        // Here we test that sqlite authorizer gives the "ROWID" name to
-        // the rowid column, regardless of its name in the request (rowid, oid, _rowid_)
-        //
-        // See also testRowIdNameInUpdateStatement
-        
-        guard Database.sqliteLibVersionNumber < 3019003 else {
-            // This test fails on SQLite 3.19.3 (iOS 11.2) and SQLite 3.21.0 (custom build),
-            // but succeeds on SQLite 3.16.0 (iOS 10.3.1).
-            // TODO: evaluate the consequences
-            return
-        }
-        let dbQueue = try makeDatabaseQueue()
-        try dbQueue.inDatabase { db in
-            try db.execute(sql: "CREATE TABLE foo (name TEXT)")
-            do {
-                let statement = try db.makeStatement(sql: "SELECT rowid FROM FOO")
-                let expectedRegion = DatabaseRegion(table: "foo", columns: ["ROWID"])
-                XCTAssertEqual(statement.databaseRegion, expectedRegion)
-                XCTAssertEqual(statement.databaseRegion.description, "foo(ROWID)")
-            }
-            do {
-                let statement = try db.makeStatement(sql: "SELECT _ROWID_ FROM FOO")
-                let expectedRegion = DatabaseRegion(table: "foo", columns: ["ROWID"])
-                XCTAssertEqual(statement.databaseRegion, expectedRegion)
-                XCTAssertEqual(statement.databaseRegion.description, "foo(ROWID)")
-            }
-            do {
-                let statement = try db.makeStatement(sql: "SELECT oID FROM FOO")
-                let expectedRegion = DatabaseRegion(table: "foo", columns: ["ROWID"])
-                XCTAssertEqual(statement.databaseRegion, expectedRegion)
-                XCTAssertEqual(statement.databaseRegion.description, "foo(ROWID)")
-            }
-        }
-    }
-
     func testRowIdNameInUpdateStatement() throws {
         // Here we test that sqlite authorizer gives the "ROWID" name to
         // the rowid column, regardless of its name in the request (rowid, oid, _rowid_)

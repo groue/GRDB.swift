@@ -948,51 +948,25 @@ class QueryInterfaceRequestTests: GRDBTestCase {
             sql(dbQueue, tableRequest.order { abs($0.age) }),
             "SELECT * FROM \"readers\" ORDER BY ABS(\"age\")")
         
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        if Database.sqliteLibVersionNumber >= 3030000 {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(\.age.ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(\.age.descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-        }
-        #else
-        if #available(iOS 14, macOS 10.16, tvOS 14, *) {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(\.age.ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(\.age.descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-        }
-        #endif
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast)),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(\.age.ascNullsLast)),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
+        
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst)),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(\.age.descNullsFirst)),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
     }
     
     func testSortWithCollation() throws {
@@ -1015,37 +989,19 @@ class QueryInterfaceRequestTests: GRDBTestCase {
         XCTAssertEqual(
             sql(dbQueue, tableRequest.order { $0.name.collating(collation) }),
             "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE localized_case_insensitive")
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        if Database.sqliteLibVersionNumber >= 3030000 {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-        }
-        #else
-        if #available(iOS 14, macOS 10.16, tvOS 14, *) {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast)),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst)),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-        }
-        #endif
+        
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast)),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst)),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
     }
     
     func testMultipleSort() throws {
@@ -1096,37 +1052,19 @@ class QueryInterfaceRequestTests: GRDBTestCase {
         XCTAssertEqual(
             sql(dbQueue, tableRequest.order { abs($0.age) }.reversed()),
             "SELECT * FROM \"readers\" ORDER BY ABS(\"age\") DESC")
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        if Database.sqliteLibVersionNumber >= 3030000 {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-        }
-        #else
-        if #available(iOS 14, macOS 10.16, tvOS 14, *) {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
-        }
-        #endif
+        
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.age.descNullsFirst).reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.age.descNullsFirst }.reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.age.ascNullsLast).reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.age.ascNullsLast }.reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"age\" DESC NULLS FIRST")
     }
     
     func testReverseWithCollation() throws {
@@ -1149,37 +1087,19 @@ class QueryInterfaceRequestTests: GRDBTestCase {
         XCTAssertEqual(
             sql(dbQueue, tableRequest.order { $0.name.collating(collation) }.reversed()),
             "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE localized_case_insensitive DESC")
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        if Database.sqliteLibVersionNumber >= 3030000 {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-        }
-        #else
-        if #available(iOS 14, macOS 10.16, tvOS 14, *) {
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst).reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-            XCTAssertEqual(
-                sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }.reversed()),
-                "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
-        }
-        #endif
+        
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).ascNullsLast).reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).ascNullsLast }.reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE DESC NULLS FIRST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order(Columns.name.collating(.nocase).descNullsFirst).reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
+        XCTAssertEqual(
+            sql(dbQueue, tableRequest.order { $0.name.collating(.nocase).descNullsFirst }.reversed()),
+            "SELECT * FROM \"readers\" ORDER BY \"name\" COLLATE NOCASE ASC NULLS LAST")
     }
     
     func testMultipleReverse() throws {

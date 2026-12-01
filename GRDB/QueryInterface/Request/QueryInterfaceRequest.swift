@@ -646,7 +646,6 @@ extension QueryInterfaceRequest {
 // MARK: - Batch Delete and Fetch
 
 extension QueryInterfaceRequest {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Returns a `DELETE RETURNING` prepared statement.
     ///
     /// For example:
@@ -829,196 +828,6 @@ extension QueryInterfaceRequest {
         
         return try RowDecoder.ID.fetchSet(statement)
     }
-#else
-    /// Returns a `DELETE RETURNING` prepared statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Delete all players and return their names
-    /// // DELETE FROM player RETURNING name
-    /// let request = Player.all()
-    /// let statement = try request.deleteAndFetchStatement(db, selection: [Column("name")])
-    /// let deletedNames = try String.fetchSet(statement)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - returns: A prepared statement.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: `selection` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchStatement(
-        _ db: Database,
-        selection: [any SQLSelectable])
-    throws -> Statement
-    {
-        GRDBPrecondition(!selection.isEmpty, "Invalid empty selection")
-        return try SQLQueryGenerator(relation: relation).makeDeleteStatement(db, selection: selection)
-    }
-    
-    /// Returns a `DELETE RETURNING` prepared statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// struct Player: TableRecord {
-    ///     enum Columns {
-    ///         static let name = Column("name")
-    ///     }
-    /// }
-    ///
-    /// // Delete all players and return their names
-    /// // DELETE FROM player RETURNING name
-    /// let request = Player.all()
-    /// let statement = try request.deleteAndFetchStatement(db, select: { [$0.name] })
-    /// let deletedNames = try String.fetchSet(statement)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter select: A closure that returns the returned columns
-    ///   (must not be empty).
-    /// - returns: A prepared statement.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: The result of `select` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchStatement(
-        _ db: Database,
-        select: (DatabaseComponents) throws -> [any SQLSelectable]
-    ) throws -> Statement
-    where RowDecoder: TableRecord
-    {
-        try deleteAndFetchStatement(db, selection: select(RowDecoder.databaseComponents))
-    }
-    
-    /// Returns a cursor over the records deleted by a
-    /// `DELETE RETURNING` statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all deleted players
-    /// // DELETE FROM player RETURNING *
-    /// let request = Player.all()
-    /// let players = try request.deleteAndFetchCursor(db)
-    /// while let player = try players.next() {
-    ///     print("Player \(player) was deleted")
-    /// }
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - returns: A ``RecordCursor`` over the deleted records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchCursor(_ db: Database)
-    throws -> RecordCursor<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        let statement = try deleteAndFetchStatement(db, selection: RowDecoder.databaseSelection)
-        return try RowDecoder.fetchCursor(statement)
-    }
-    
-    /// Executes a `DELETE RETURNING` statement and returns the array of
-    /// deleted records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all deleted players
-    /// // DELETE FROM player RETURNING *
-    /// let request = Player.all()
-    /// let deletedPlayers = try request.deleteAndFetchAll(db)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - returns: An array of deleted records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchAll(_ db: Database)
-    throws -> [RowDecoder]
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        try Array(deleteAndFetchCursor(db))
-    }
-    
-    /// Executes a `DELETE RETURNING` statement and returns the set of
-    /// deleted records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all deleted players
-    /// // DELETE FROM player RETURNING *
-    /// let request = Player.all()
-    /// let deletedPlayers = try request.deleteAndFetchSet(db)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - returns: A set of deleted records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchSet(_ db: Database)
-    throws -> Set<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord & Hashable
-    {
-        try Set(deleteAndFetchCursor(db))
-    }
-
-    /// Executes a `DELETE RETURNING` statement and returns the set of
-    /// deleted ids.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch the ids of deleted players
-    /// // DELETE FROM player RETURNING id
-    /// let request = Player.all()
-    /// let deletedPlayerIds = try request.deleteAndFetchIds(db)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - returns: A set of deleted ids.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
-    public func deleteAndFetchIds(_ db: Database)
-    throws -> Set<RowDecoder.ID>
-    where RowDecoder: TableRecord & Identifiable,
-    RowDecoder.ID: Hashable & DatabaseValueConvertible & StatementColumnConvertible
-    {
-        let primaryKey = try db.primaryKey(RowDecoder.databaseTableName)
-        GRDBPrecondition(
-            primaryKey.columns.count == 1,
-            "Fetching id requires a single-column primary key in the table \(databaseTableName)")
-        
-        let statement = try deleteAndFetchStatement(db, selection: [Column(primaryKey.columns[0])])
-        
-        return try RowDecoder.ID.fetchSet(statement)
-    }
-#endif
 }
 
 // MARK: - Batch Update
@@ -1176,7 +985,6 @@ extension QueryInterfaceRequest {
 // MARK: - Batch Update and Fetch
 
 extension QueryInterfaceRequest {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Returns an `UPDATE RETURNING` prepared statement.
     ///
     /// For example:
@@ -1213,330 +1021,6 @@ extension QueryInterfaceRequest {
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: The results of `select` and `assignments`
     ///   are not empty.
-    public func updateAndFetchStatement(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        assignments: (DatabaseComponents) throws -> [ColumnAssignment],
-        select: (DatabaseComponents) -> [any SQLSelectable]
-    ) throws -> Statement
-    where RowDecoder: TableRecord
-    {
-        try updateAndFetchStatement(
-            db,
-            onConflict: conflictResolution,
-            assignments(RowDecoder.databaseComponents),
-            selection: select(RowDecoder.databaseComponents))
-    }
-    
-    /// Returns an `UPDATE RETURNING` prepared statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all updated scores
-    /// // UPDATE player SET score = score + 10 RETURNING score
-    /// let request = Player.all()
-    /// let statement = try request.updateAndFetchStatement(
-    ///     db, [Column("score") += 10],
-    ///     selection: [Column("score")])
-    /// let updatedScores = try Int.fetchAll(statement)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: An array of column assignments
-    ///   (must not be empty).
-    /// - parameter selection: The returned columns (must not be empty).
-    /// - returns: A prepared statement.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: `selection` and `assignments` are not empty.
-    public func updateAndFetchStatement(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: [ColumnAssignment],
-        selection: [any SQLSelectable])
-    throws -> Statement
-    {
-        GRDBPrecondition(!selection.isEmpty, "Invalid empty selection")
-        
-        let conflictResolution = conflictResolution ?? defaultConflictResolutionForUpdate
-        guard let updateStatement = try SQLQueryGenerator(relation: relation).makeUpdateStatement(
-            db,
-            conflictResolution: conflictResolution,
-            assignments: assignments,
-            selection: selection)
-        else {
-            fatalError("Invalid empty assignments")
-        }
-        
-        return updateStatement
-    }
-    
-    /// Returns a cursor over the records updated by an
-    /// `UPDATE RETURNING` statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// struct Player: TableRecord {
-    ///     enum Columns {
-    ///         static let score = Column("score")
-    ///     }
-    /// }
-    ///
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let players = try request.updateAndFetchCursor(db) { [$0.score += 10] }
-    /// while let player = try players.next() {
-    ///     print("Player \(player) was updated")
-    /// }
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: A closure that returns an array of
-    ///   column assignments.
-    /// - returns: A cursor over the updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: The result of `assignments` is not empty.
-    public func updateAndFetchCursor(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        assignments: (DatabaseComponents) throws -> [ColumnAssignment]
-    ) throws -> RecordCursor<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        try updateAndFetchCursor(db, onConflict: conflictResolution, assignments(RowDecoder.databaseComponents))
-    }
-    
-    /// Returns a cursor over the records updated by an
-    /// `UPDATE RETURNING` statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let players = try request.updateAndFetchCursor(db, [Column("score") += 10])
-    /// while let player = try players.next() {
-    ///     print("Player \(player) was updated")
-    /// }
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: An array of column assignments.
-    /// - returns: A cursor over the updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: `assignments` is not empty.
-    public func updateAndFetchCursor(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: [ColumnAssignment])
-    throws -> RecordCursor<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        let statement = try updateAndFetchStatement(
-            db,
-            onConflict: conflictResolution,
-            assignments,
-            selection: RowDecoder.databaseSelection)
-        return try RowDecoder.fetchCursor(statement)
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement and returns the array of
-    /// updated records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// struct Player: TableRecord {
-    ///     enum Columns {
-    ///         static let score = Column("score")
-    ///     }
-    /// }
-    ///
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let updatedPlayers = try request.updateAndFetchAll(db) { [$0.score += 10] }
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: A closure that returns an array of
-    ///   column assignments.
-    /// - returns: An array of updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: The result of `assignments` is not empty.
-    public func updateAndFetchAll(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        assignments: (DatabaseComponents) throws -> [ColumnAssignment]
-    ) throws -> [RowDecoder]
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        try updateAndFetchAll(db, onConflict: conflictResolution, assignments(RowDecoder.databaseComponents))
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement and returns the array of
-    /// updated records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let updatedPlayers = try request.updateAndFetchAll(db, [Column("score") += 10])
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: An array of column assignments.
-    /// - returns: An array of updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: `assignments` is not empty.
-    public func updateAndFetchAll(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: [ColumnAssignment])
-    throws -> [RowDecoder]
-    where RowDecoder: FetchableRecord & TableRecord
-    {
-        try Array(updateAndFetchCursor(db, onConflict: conflictResolution, assignments))
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement and returns the set of
-    /// updated records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// struct Player: TableRecord {
-    ///     enum Columns {
-    ///         static let score = Column("score")
-    ///     }
-    /// }
-    ///
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let updatedPlayers = try request.updateAndFetchSet(db) { [$0.score += 10] }
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: A closure that returns an array of
-    ///   column assignments.
-    /// - returns: A set of updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: The result of `assignments` is not empty.
-    public func updateAndFetchSet(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        assignments: (DatabaseComponents) throws -> [ColumnAssignment]
-    ) throws -> Set<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord & Hashable
-    {
-        try updateAndFetchSet(db, onConflict: conflictResolution, assignments(RowDecoder.databaseComponents))
-    }
-    
-    /// Executes an `UPDATE RETURNING` statement and returns the set of
-    /// updated records.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// // Fetch all updated players
-    /// // UPDATE player SET score = score + 10 RETURNING *
-    /// let request = Player.all()
-    /// let updatedPlayers = try request.updateAndFetchSet(db, [Column("score") += 10])
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: An array of column assignments.
-    /// - returns: A set of updated records.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: `assignments` is not empty.
-    public func updateAndFetchSet(
-        _ db: Database,
-        onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: [ColumnAssignment])
-    throws -> Set<RowDecoder>
-    where RowDecoder: FetchableRecord & TableRecord & Hashable
-    {
-        try Set(updateAndFetchCursor(db, onConflict: conflictResolution, assignments))
-    }
-#else
-    /// Returns an `UPDATE RETURNING` prepared statement.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// struct Player: TableRecord {
-    ///     enum Columns {
-    ///         static let score = Column("score")
-    ///     }
-    /// }
-    ///
-    /// // Fetch all updated scores
-    /// // UPDATE player SET score = score + 10 RETURNING score
-    /// let request = Player.all()
-    /// let statement = try request.updateAndFetchStatement(db) {
-    ///     [$0.score += 10]
-    /// } select: {
-    ///     [$0.score]
-    /// }
-    /// let updatedScores = try Int.fetchAll(statement)
-    /// ```
-    ///
-    /// - important: Make sure you check the documentation of the `RETURNING`
-    ///   clause, which describes important limitations and caveats:
-    ///   <https://www.sqlite.org/lang_returning.html#limitations_and_caveats>.
-    ///
-    /// - parameter db: A database connection.
-    /// - parameter conflictResolution: A policy for conflict resolution.
-    /// - parameter assignments: A closure that returns an array of
-    ///   column assignments (must not be empty).
-    /// - parameter select: A closure that returns the returned columns
-    ///   (must not be empty).
-    /// - returns: A prepared statement.
-    /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
-    /// - precondition: The results of `select` and `assignments`
-    ///   are not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchStatement(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1578,7 +1062,6 @@ extension QueryInterfaceRequest {
     /// - returns: A prepared statement.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: `selection` and `assignments` are not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchStatement(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1633,7 +1116,6 @@ extension QueryInterfaceRequest {
     /// - returns: A cursor over the updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: The result of `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchCursor(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1669,7 +1151,6 @@ extension QueryInterfaceRequest {
     /// - returns: A cursor over the updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchCursor(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1714,7 +1195,6 @@ extension QueryInterfaceRequest {
     /// - returns: An array of updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: The result of `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchAll(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1747,7 +1227,6 @@ extension QueryInterfaceRequest {
     /// - returns: An array of updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchAll(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1787,7 +1266,6 @@ extension QueryInterfaceRequest {
     /// - returns: A set of updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: The result of `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchSet(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1820,7 +1298,6 @@ extension QueryInterfaceRequest {
     /// - returns: A set of updated records.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     /// - precondition: `assignments` is not empty.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func updateAndFetchSet(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
@@ -1830,7 +1307,6 @@ extension QueryInterfaceRequest {
     {
         try Set(updateAndFetchCursor(db, onConflict: conflictResolution, assignments))
     }
-#endif
 }
 
 // MARK: - ColumnAssignment

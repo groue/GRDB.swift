@@ -28,7 +28,6 @@ class FTS5PatternTests: GRDBTestCase {
                 ("écarlates", 1),
                 ("fooéı👨👨🏿🇫🇷🇨🇮", 0),
                 // Prefix queries
-                // ("*", 1),   // No longer valid on SQLite 3.30.1
                 ("Robin*", 1),
                 // Phrase queries
                 ("\"foulent muscles\"", 1),
@@ -60,7 +59,7 @@ class FTS5PatternTests: GRDBTestCase {
     func testInvalidFTS5Pattern() throws {
         let dbQueue = try makeDatabaseQueue()
         dbQueue.inDatabase { db in
-            let invalidRawPatterns = ["", "?!", "^", "NOT", "(", "AND", "OR", "\"", "missing:foo"]
+            let invalidRawPatterns = ["", "?!", "^", "NOT", "(", "AND", "OR", "\"", "missing:foo", "*"]
             for rawPattern in invalidRawPatterns {
                 do {
                     _ = try FTS5Pattern(rawPattern: rawPattern, allowedColumns: ["title"])

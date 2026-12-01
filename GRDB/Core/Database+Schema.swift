@@ -1028,58 +1028,12 @@ extension Database {
     /// Fetches the columns in the database table identified by `table`, or
     /// returns nil if the database schema does not contain that table.
     ///
-    /// This method relies entirely on SQLite schema introspection. Starting with
-    /// SQLite 3.26.0, it returns all columns, including
+    /// This method relies entirely on SQLite schema introspection. It
+    /// returns all columns, including
     /// [generated columns](https://www.sqlite.org/gencol.html) and
     /// [hidden columns](https://www.sqlite.org/vtab.html#hiddencol).
     func fetchPrimitiveColumns(in table: DatabaseObjectID) throws -> [ColumnInfo]? {
-        // https://www.sqlite.org/pragma.html
-        //
-        // > PRAGMA database.table_info(table-name);
-        // >
-        // > This pragma returns one row for each column in the named table.
-        // > Columns in the result set include the column name, data type,
-        // > whether or not the column can be NULL, and the default value for
-        // > the column. The "pk" column in the result set is zero for columns
-        // > that are not part of the primary key, and is the index of the
-        // > column in the primary key for columns that are part of the primary
-        // > key.
-        //
-        // sqlite> CREATE TABLE players (
-        //   id INTEGER PRIMARY KEY,
-        //   firstName TEXT,
-        //   lastName TEXT);
-        //
-        // sqlite> PRAGMA table_info("players");
-        // cid | name  | type    | notnull | dflt_value | pk |
-        // 0   | id    | INTEGER | 0       | NULL       | 1  |
-        // 1   | name  | TEXT    | 0       | NULL       | 0  |
-        // 2   | score | INTEGER | 0       | NULL       | 0  |
-        //
-        //
-        // PRAGMA table_info does not expose hidden and generated columns. For
-        // that, we need PRAGMA table_xinfo, introduced in SQLite 3.26.0:
-        // https://sqlite.org/releaselog/3_26_0.html
-        //
-        // > PRAGMA schema.table_xinfo(table-name);
-        //
-        // > This pragma returns one row for each column in the named table,
-        // > including hidden columns in virtual tables. The output is the same
-        // > as for PRAGMA table_info except that hidden columns are shown
-        // > rather than being omitted.
-        //
-        // sqlite> PRAGMA table_xinfo("players");
-        // cid | name      | type    | notnull | dflt_value | pk | hidden
-        // 0   | id        | INTEGER | 0       | NULL       | 1  | 0
-        // 1   | firstName | TEXT    | 0       | NULL       | 0  | 0
-        // 2   | lastName  | TEXT    | 0       | NULL       | 0  | 0
-        let columnInfoQuery: String
-        if sqlite3_libversion_number() < 3026000 {
-            columnInfoQuery = "PRAGMA \(table.schemaID.name).table_info(\(table.name.quotedDatabaseIdentifier))"
-        } else {
-            // Use PRAGMA table_xinfo so that we can load generated columns
-            columnInfoQuery = "PRAGMA \(table.schemaID.name).table_xinfo(\(table.name.quotedDatabaseIdentifier))"
-        }
+        let columnInfoQuery = "PRAGMA \(table.schemaID.name).table_xinfo(\(table.name.quotedDatabaseIdentifier))"
         let columns = try ColumnInfo
             .fetchAll(self, sql: columnInfoQuery)
             .sorted(by: { $0.cid < $1.cid })
@@ -1295,11 +1249,10 @@ public struct DatabaseObjectID: Hashable, Sendable {
 ///
 /// Related SQLite documentation:
 ///
-/// - [pragma `table_info`](https://www.sqlite.org/pragma.html#pragma_table_info)
 /// - [pragma `table_xinfo`](https://www.sqlite.org/pragma.html#pragma_table_xinfo)
 public struct ColumnInfo: FetchableRecord, Sendable {
     let cid: Int
-    let hidden: Int?
+    let hidden: Int
     
     /// The column name.
     public let name: String

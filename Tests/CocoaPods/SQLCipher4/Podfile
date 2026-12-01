@@ -3,7 +3,7 @@ use_frameworks!
 
 def common
   pod 'GRDB.swift/SQLCipher', path: '../../..'
-  pod 'SQLCipher', '~> 4.0', inhibit_warnings: true
+  pod 'SQLCipher', '~> 4.5', inhibit_warnings: true
 end
 
 target 'GRDBTests' do

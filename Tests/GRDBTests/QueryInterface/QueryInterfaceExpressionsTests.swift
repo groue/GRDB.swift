@@ -2412,17 +2412,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
     }
     
     func testAvgExpression_filter() throws {
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3030000 else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #else
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         XCTAssertEqual(
@@ -2518,17 +2507,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
     }
     
     func testAggregateMinExpression_filter() throws {
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3030000 else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #else
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         XCTAssertEqual(
@@ -2580,17 +2558,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
     }
     
     func testAggregateMaxExpression_filter() throws {
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3030000 else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #else
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         XCTAssertEqual(
@@ -2625,17 +2592,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
     }
     
     func testSumExpression_filter() throws {
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3030000 else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #else
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         XCTAssertEqual(
@@ -2652,12 +2608,15 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
             "SELECT SUM(\"age\" / 2) FILTER (WHERE \"age\" > 0) FROM \"readers\"")
     }
     
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     func testSumExpression_order() throws {
-        // Prevent SQLCipher failures
         guard Database.sqliteLibVersionNumber >= 3044000 else {
             throw XCTSkip("ORDER BY clause on aggregate functions is not available")
         }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(anyAppleOS 26, *) else {
+            throw XCTSkip("ORDER BY clause on aggregate functions is not available")
+        }
+#endif
         
         let dbQueue = try makeDatabaseQueue()
         
@@ -2686,7 +2645,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
             sql(dbQueue, tableRequest.select { sum($0.age / 2, orderBy: $0.age.desc, filter: $0.age > 0) }),
             "SELECT SUM(\"age\" / 2 ORDER BY \"age\" DESC) FILTER (WHERE \"age\" > 0) FROM \"readers\"")
     }
-#endif
     
     func testTotalExpression() throws {
         let dbQueue = try makeDatabaseQueue()
@@ -2706,17 +2664,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
     }
     
     func testTotalExpression_filter() throws {
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3030000 else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #else
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("FILTER clause on aggregate functions is not available")
-        }
-        #endif
-        
         let dbQueue = try makeDatabaseQueue()
         
         XCTAssertEqual(
@@ -2733,12 +2680,15 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
             "SELECT TOTAL(\"age\" / 2) FILTER (WHERE \"age\" > 0) FROM \"readers\"")
     }
     
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     func testTotalExpression_order() throws {
-        // Prevent SQLCipher failures
         guard Database.sqliteLibVersionNumber >= 3044000 else {
             throw XCTSkip("ORDER BY clause on aggregate functions is not available")
         }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(anyAppleOS 26, *) else {
+            throw XCTSkip("ORDER BY clause on aggregate functions is not available")
+        }
+#endif
         
         let dbQueue = try makeDatabaseQueue()
 
@@ -2767,7 +2717,6 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
             sql(dbQueue, tableRequest.select { total($0.age / 2, orderBy: $0.age.desc, filter: $0.age > 0) }),
             "SELECT TOTAL(\"age\" / 2 ORDER BY \"age\" DESC) FILTER (WHERE \"age\" > 0) FROM \"readers\"")
     }
-#endif
     
     // MARK: - LIKE operator
     

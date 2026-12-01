@@ -173,11 +173,7 @@ class FTS5TokenizerTests: GRDBTestCase {
         }
     }
     
-    #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(virtualTable: "documents", using: FTS5()) { t in
@@ -198,43 +194,8 @@ class FTS5TokenizerTests: GRDBTestCase {
             XCTAssertTrue(match(db, "jérôme", "JÉRÔME"))
         }
     }
-    #else
-    func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
-        let dbQueue = try makeDatabaseQueue()
-        try dbQueue.inDatabase { db in
-            try db.create(virtualTable: "documents", using: FTS5()) { t in
-                t.tokenizer = .unicode61(diacritics: .remove)
-                t.column("content")
-            }
-            
-            // simple match
-            XCTAssertTrue(match(db, "abcDÉF", "abcDÉF"))
-            
-            // English stemming
-            XCTAssertFalse(match(db, "database", "databases"))
-            
-            // diacritics in latin characters
-            XCTAssertTrue(match(db, "eéÉ", "Èèe"))
-            
-            // unicode case
-            XCTAssertTrue(match(db, "jérôme", "JÉRÔME"))
-        }
-    }
-    #endif
-
+    
     func testUnicode61TokenizerCategories() throws {
-        // Prevent SQLCipher failures.
-        // Categories are not mentioned in the SQLite release notes.
-        // They were introduced on 2018-07-13 in https://sqlite.org/src/info/80d2b9e635e3100f
-        // Next version is 3.25.0.
-        // So we assume support for categories was introduced in SQLite 3.25.0.
-        guard Database.sqliteLibVersionNumber >= 3025000 else {
-            throw XCTSkip("FTS5 unicode61 tokenizer categories are not available")
-        }
-        
         // Default categories
         try makeDatabaseQueue().inDatabase { db in
             try db.create(virtualTable: "documents", using: FTS5()) { t in
@@ -386,15 +347,6 @@ class FTS5TokenizerTests: GRDBTestCase {
     }
     
     func testTokenize_Unicode61TokenizerCategories() throws {
-        // Prevent SQLCipher failures.
-        // Categories are not mentioned in the SQLite release notes.
-        // They were introduced on 2018-07-13 in https://sqlite.org/src/info/80d2b9e635e3100f
-        // Next version is 3.25.0.
-        // So we assume support for categories was introduced in SQLite 3.25.0.
-        guard Database.sqliteLibVersionNumber >= 3025000 else {
-            throw XCTSkip("FTS5 unicode61 tokenizer categories are not available")
-        }
-        
         try makeDatabaseQueue().inDatabase { db in
             let unicode61OnlyLowercaseLetters = try db.makeTokenizer(.unicode61(categories: "Ll"))
             let unicode61WithSymbols = try db.makeTokenizer(.unicode61(categories: "L* N* Co S*"))

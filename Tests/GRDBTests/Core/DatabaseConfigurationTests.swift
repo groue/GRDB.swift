@@ -135,14 +135,10 @@ class DatabaseConfigurationTests: GRDBTestCase {
         
         // Test SQLITE_DBCONFIG_DQS_DML
         do {
-            let foo = try dbQueue.inDatabase { db in
+            _ = try dbQueue.inDatabase { db in
                 try String.fetchOne(db, sql: "SELECT \"foo\" FROM player")
             }
-            if Database.sqliteLibVersionNumber >= 3029000 {
-                XCTFail("Expected error")
-            } else {
-                XCTAssertEqual(foo, "foo")
-            }
+            XCTFail("Expected error")
         } catch let error as DatabaseError {
             XCTAssertEqual(error.resultCode, .SQLITE_ERROR)
             XCTAssertEqual(error.sql, "SELECT \"foo\" FROM player")
@@ -153,9 +149,7 @@ class DatabaseConfigurationTests: GRDBTestCase {
             try dbQueue.inDatabase { db in
                 try db.execute(sql: "CREATE INDEX i ON player(\"foo\")")
             }
-            if Database.sqliteLibVersionNumber >= 3029000 {
-                XCTFail("Expected error")
-            }
+            XCTFail("Expected error")
         } catch let error as DatabaseError {
             XCTAssertEqual(error.resultCode, .SQLITE_ERROR)
             XCTAssertEqual(error.sql, "CREATE INDEX i ON player(\"foo\")")

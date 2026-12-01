@@ -2021,7 +2021,7 @@ struct SQLAggregateFunctionInvocation {
     var arguments: [SQLExpression]
     var isDistinct = false
     var ordering: SQLOrdering? // SQLite 3.44.0+
-    var filter: SQLExpression? // @available(iOS 14, macOS 10.16, tvOS 14, *) SQLite 3.30+
+    var filter: SQLExpression?
     
     /// A boolean value indicating if a function is known to return a
     /// JSON value.
@@ -2205,7 +2205,6 @@ extension SQLExpressible where Self == Column {
 /// See also JSON functions in <doc:JSON>.
 ///
 /// - ``abs(_:)-5l6xp``
-/// - ``average(_:)``
 /// - ``average(_:filter:)``
 /// - ``capitalized``
 /// - ``cast(_:as:)-1dmu3``
@@ -2221,15 +2220,13 @@ extension SQLExpressible where Self == Column {
 /// - ``localizedUppercased``
 /// - ``lowercased``
 /// - ``min(_:_:_:)``
-/// - ``min(_:)``
 /// - ``min(_:filter:)``
 /// - ``max(_:_:_:)``
-/// - ``max(_:)``
 /// - ``max(_:filter:)``
-/// - ``sum(_:)``
 /// - ``sum(_:filter:)``
-/// - ``total(_:)``
+/// - ``sum(_:orderBy:filter:)``
 /// - ``total(_:filter:)``
+/// - ``total(_:orderBy:filter:)``
 /// - ``uppercased``
 /// - ``SQLDateModifier``
 ///
@@ -2373,7 +2370,6 @@ extension SQLSpecificExpressible {
         .desc(sqlExpression)
     }
     
-    #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// An ordering term for ascending order (nulls last).
     public var ascNullsLast: SQLOrdering {
         .ascNullsLast(sqlExpression)
@@ -2383,19 +2379,6 @@ extension SQLSpecificExpressible {
     public var descNullsFirst: SQLOrdering {
         .descNullsFirst(sqlExpression)
     }
-    #else
-    /// An ordering term for ascending order (nulls last).
-    @available(iOS 14, macOS 10.16, tvOS 14, *) // SQLite 3.30+
-    public var ascNullsLast: SQLOrdering {
-        .ascNullsLast(sqlExpression)
-    }
-    
-    /// An ordering term for descending order (nulls first).
-    @available(iOS 14, macOS 10.16, tvOS 14, *) // SQLite 3.30+
-    public var descNullsFirst: SQLOrdering {
-        .descNullsFirst(sqlExpression)
-    }
-    #endif
 }
 
 // MARK: - SQL Selection Support

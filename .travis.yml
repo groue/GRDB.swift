@@ -104,11 +104,6 @@ jobs:
     ###########################################
     ## Test SQLCipher Xcode 12.5
     
-    - name: "Test SQLCipher Xcode 12.5 - SQLCipher 3"
-      gemfile: .ci/gemfiles/Gemfile.travis
-      osx_image: xcode12.5
-      script: make test_framework_SQLCipher3
-    
     - name: "Test SQLCipher Xcode 12.5 - SQLCipher 4"
       gemfile: .ci/gemfiles/Gemfile.travis
       osx_image: xcode12.5
