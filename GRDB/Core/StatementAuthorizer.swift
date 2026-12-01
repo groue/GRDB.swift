@@ -213,7 +213,7 @@ final class StatementAuthorizer {
     
     private func insertUpdateEventKind(tableName: String, columnName: String) {
         for (index, eventKind) in databaseEventKinds.enumerated() {
-            if case .update(let t, let columnNames) = eventKind, t == tableName {
+            if case let .update(t, columnNames) = eventKind, t == tableName {
                 var columnNames = columnNames
                 columnNames.insert(columnName)
                 databaseEventKinds[index] = .update(tableName: tableName, columnNames: columnNames)

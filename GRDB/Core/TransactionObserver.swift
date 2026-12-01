@@ -1028,7 +1028,8 @@ final class TransactionObservation {
         guard let observer else {
             return false
         }
-        return !observer.databaseEventObservationStrategy.requiresDatabaseEventKind || observer.observes(eventsOfKind: eventKind)
+        return !observer.databaseEventObservationStrategy.requiresDatabaseEventKind ||
+            observer.observes(eventsOfKind: eventKind)
     }
     
     func statementObservation(for statement: Statement) -> StatementObservation? {
