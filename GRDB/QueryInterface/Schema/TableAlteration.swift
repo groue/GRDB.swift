@@ -1,4 +1,4 @@
-/// A `TableDefinition` lets you modify the components of a database table.
+/// A `TableAlteration` lets you modify the components of a database table.
 ///
 /// You don't create instances of this class. Instead, you use the `Database`
 /// ``Database/alter(table:body:)`` method:
@@ -41,7 +41,7 @@ public final class TableAlteration {
     ///
     /// - parameter name: the column name.
     /// - parameter type: the column type.
-    /// - returns: An ColumnDefinition that allows you to refine the
+    /// - returns: A ColumnDefinition that allows you to refine the
     ///   column definition.
     @discardableResult
     public func add(column name: String, _ type: Database.ColumnType? = nil) -> ColumnDefinition {
@@ -79,42 +79,6 @@ public final class TableAlteration {
         alterations.append(.addColumnLiteral(literal))
     }
     
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-    /// Renames a column.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// try db.alter(table: "player") { t in
-    ///     t.rename(column: "url", to: "homeURL")
-    /// }
-    /// ```
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_altertable.html>
-    ///
-    /// - parameter name: the old name of the column.
-    /// - parameter newName: the new name of the column.
-    public func rename(column name: String, to newName: String) {
-        _rename(column: name, to: newName)
-    }
-    
-    /// Drops a column.
-    ///
-    /// For example:
-    ///
-    /// ```swift
-    /// try db.alter(table: "player") { t in
-    ///     t.drop(column: "age")
-    /// }
-    /// ```
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_altertable.html>
-    ///
-    /// - Parameter name: the name of the column to drop.
-    public func drop(column name: String) {
-        _drop(column: name)
-    }
-#else
     /// Renames a column.
     ///
     /// For example:
@@ -168,11 +132,9 @@ public final class TableAlteration {
     /// Related SQLite documentation: <https://www.sqlite.org/lang_altertable.html>
     ///
     /// - Parameter name: the name of the column to drop.
-    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) // SQLite 3.35.0+
     public func drop(column name: String) {
         _drop(column: name)
     }
-#endif
     
     private func _rename(column name: String, to newName: String) {
         alterations.append(.rename(old: name, new: newName))

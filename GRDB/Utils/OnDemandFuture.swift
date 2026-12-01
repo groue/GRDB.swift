@@ -11,7 +11,7 @@ import Foundation
 /// that it starts producing its value on demand, **synchronously**, and that
 /// it produces its value on promise completion, **synchronously**.
 ///
-/// Both two extra scheduling guarantees are used by GRDB in order to be
+/// Both extra scheduling guarantees are used by GRDB in order to be
 /// able to spawn concurrent database reads right from the database writer
 /// queue, and fulfill GRDB preconditions.
 ///
@@ -27,7 +27,7 @@ struct OnDemandFuture<Output, Failure: Error>: Publisher {
         self.attemptToFulfill = attemptToFulfill
     }
     
-    func receive<S>(subscriber: S) where S: Subscriber & GRDBSendableMetatype, Failure == S.Failure, Output == S.Input {
+    func receive<S>(subscriber: S) where S: Subscriber & SendableMetatype, Failure == S.Failure, Output == S.Input {
         let subscription = OnDemandFutureSubscription(
             attemptToFulfill: attemptToFulfill,
             downstream: subscriber)
@@ -36,7 +36,7 @@ struct OnDemandFuture<Output, Failure: Error>: Publisher {
 }
 
 private class OnDemandFutureSubscription<Downstream>: Subscription, @unchecked Sendable
-where Downstream: Subscriber & GRDBSendableMetatype
+where Downstream: Subscriber & SendableMetatype
 {
     // @unchecked because `state` is protected with `lock`.
     typealias Promise = @Sendable (Result<Downstream.Input, Downstream.Failure>) -> Void

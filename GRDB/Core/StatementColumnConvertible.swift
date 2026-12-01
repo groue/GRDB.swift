@@ -22,7 +22,7 @@ import GRDBSQLite
 ///
 /// ```swift
 /// // Optimized
-/// let scores = Int.fetchAll(db, sql: "SELECT score FROM player")
+/// let scores = try Int.fetchAll(db, sql: "SELECT score FROM player")
 ///
 /// let rows = try Row.fetchCursor(db, sql: "SELECT * FROM player")
 /// while let row = try rows.next() {
@@ -103,7 +103,7 @@ public protocol StatementColumnConvertible {
     /// database values are handled
     /// in ``StatementColumnConvertible/fromStatement(_:atUncheckedIndex:)-2i8y6``.
     ///
-    /// For example, here is the how Int64 adopts StatementColumnConvertible:
+    /// For example, here is how Int64 adopts StatementColumnConvertible:
     ///
     /// ```swift
     /// extension Int64: StatementColumnConvertible {
@@ -126,7 +126,7 @@ public protocol StatementColumnConvertible {
 extension StatementColumnConvertible {
     // `Optional` overrides this default behavior.
     /// Default implementation fails on decoding NULL.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public static func fromStatement(_ sqliteStatement: SQLiteStatement, atUncheckedIndex index: CInt) -> Self? {
         if sqlite3_column_type(sqliteStatement, index) == SQLITE_NULL {
@@ -153,7 +153,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
             context: context())
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecode(
         fromRow row: Row,
@@ -170,7 +170,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
         return try row.fastDecode(Self.self, atUncheckedIndex: index)
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecode(
         fromStatement sqliteStatement: SQLiteStatement,
@@ -186,7 +186,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
     }
     
     // Support for Decodable
-    @inline(__always)
+    @inline(always)
     @inlinable
     static func fastDecodeIfPresent(
         fromRow row: Row,
@@ -211,7 +211,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible {
 ///     let names: FastDatabaseValueCursor<String> = try String.fetchCursor(db, sql: """
 ///         SELECT name FROM player
 ///         """)
-///     while let name = names.next() { // String
+///     while let name = try names.next() { // String
 ///         print(name)
 ///     }
 /// }
@@ -725,7 +725,7 @@ extension DatabaseValueConvertible where Self: StatementColumnConvertible & Hash
     ///         SELECT score FROM player WHERE lastName = \(lastName)
     ///         """
     ///
-    ///     let scores = try Int.fetchAll(db, request)
+    ///     let scores = try Int.fetchSet(db, request)
     /// }
     /// ```
     ///

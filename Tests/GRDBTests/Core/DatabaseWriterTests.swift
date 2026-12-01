@@ -197,14 +197,6 @@ class DatabaseWriterTests : GRDBTestCase {
     }
 
     func testVacuumInto() throws {
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        
         func testVacuumInto(writer: some DatabaseWriter) throws {
             var migrator = DatabaseMigrator()
             migrator.registerMigration("init") { db in
@@ -363,13 +355,7 @@ class DatabaseWriterTests : GRDBTestCase {
         try await test(setup(makeDatabasePool()))
     }
     
-    @available(iOS 14, macOS 10.16, tvOS 14, *) // async + vacuum into
     func testAsyncAwait_vacuumInto() async throws {
-        // Prevent SQLCipher failures
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("VACUUM INTO is not available")
-        }
-        
         func setup<T: DatabaseWriter>(_ dbWriter: T) throws -> T {
             try dbWriter.write { db in
                 try db.execute(sql: "CREATE TABLE t (id INTEGER PRIMARY KEY)")
@@ -902,7 +888,7 @@ class DatabaseWriterTests : GRDBTestCase {
         func test(_ dbWriter: some DatabaseWriter) async throws {
             // Numbers that have the test fail more or less reliably
             // (on my machine) unless the #1838 patch is applied.
-            // When the test fails, we have a fatal error: A transaction has been left opened at the end of a database access.
+            // When the test fails, we have a fatal error: A transaction has been left open at the end of a database access.
             let repeatCount = 400
             let taskCount = 50
             for _ in 0..<repeatCount {
@@ -931,6 +917,41 @@ class DatabaseWriterTests : GRDBTestCase {
         }
         try await test(makeDatabaseQueue())
         try await test(makeDatabasePool())
+        try await test(AnyDatabaseWriter(makeDatabaseQueue()))
+    }
+    
+    // Regression test for https://github.com/groue/GRDB.swift/issues/1899
+    func test_cancellation_does_not_leave_connection_read_only() async throws {
+        func test(_ dbWriter: some DatabaseWriter) async throws {
+            try await dbWriter.write { db in
+                try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY)")
+            }
+            
+            // Numbers that have the test fail more or less reliably
+            // (on my machine) unless the #1899 patch is applied.
+            for _ in 0..<2000 {
+                let task = Task.detached {
+                    try await dbWriter.read { db in
+                        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM t")
+                    }
+                }
+                // For the test to fail, we need to be lucky, here:
+                // Cancellation must occur during the execution of the
+                // PRAGMA that enters the read-only mode.
+                var sum = 0
+                for index in 0..<Int.random(in: 0..<20_000) { sum &+= index }
+                task.cancel()
+                // Ignore expected CancellationError
+                _ = await task.result
+                
+                // Throws SQLITE_READONLY if the cancelled read has left
+                // the connection in the read-only mode.
+                try await dbWriter.write { db in
+                    try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+                }
+            }
+        }
+        try await test(makeDatabaseQueue())
         try await test(AnyDatabaseWriter(makeDatabaseQueue()))
     }
 }

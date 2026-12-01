@@ -51,8 +51,8 @@ extension Database {
     /// try statement.execute(arguments: ["Barbara"])
     /// ```
     ///
-    /// In the provided literal, no argument must be set, or all arguments must
-    /// be set. An error is raised otherwise. For example:
+    /// In the provided literal, either no argument is set, or all arguments
+    /// are set. An error is raised otherwise. For example:
     ///
     /// ```swift
     /// // OK
@@ -92,8 +92,8 @@ extension Database {
     ///     let moreThanThirtyCount = try Int.fetchOne(statement, arguments: [30])!
     ///
     /// - parameter sql: An SQL string.
-    /// - parameter prepFlags: Flags for sqlite3_prepare_v3 (available from
-    ///   SQLite 3.20.0, see <http://www.sqlite.org/c3ref/prepare.html>)
+    /// - parameter prepFlags: Flags for `sqlite3_prepare_v3` see
+    ///   <http://www.sqlite.org/c3ref/prepare.html>.
     /// - returns: A prepared statement.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     func makeStatement(sql: String, prepFlags: CUnsignedInt) throws -> Statement {
@@ -143,7 +143,7 @@ extension Database {
     /// ```
     ///
     /// The returned statement may have already been used: it may or may not
-    /// contain values for its eventual arguments.
+    /// contain values for its arguments, if any.
     ///
     /// - parameter sql: An SQL string.
     /// - returns: A prepared statement.
@@ -166,8 +166,8 @@ extension Database {
     /// try statement.execute(arguments: ["Barbara"])
     /// ```
     ///
-    /// In the provided literal, no argument must be set, or all arguments must
-    /// be set. An error is raised otherwise. For example:
+    /// In the provided literal, either no argument is set, or all arguments
+    /// are set. An error is raised otherwise. For example:
     ///
     /// ```swift
     /// // OK
@@ -267,8 +267,8 @@ extension Database {
     /// }
     /// ```
     ///
-    /// In the provided literal, no argument must be set, or all arguments must
-    /// be set. The returned cursor will throw an error otherwise. For example:
+    /// In the provided literal, either no argument is set, or all arguments
+    /// are set. The returned cursor will throw an error otherwise. For example:
     ///
     /// ```swift
     /// // OK
@@ -472,7 +472,7 @@ extension Database {
     /// Always throws an error
     @usableFromInline
     func statementDidFail(_ statement: Statement, withResultCode resultCode: CInt) throws -> Never {
-        // Failed statements can not be reused, because `sqlite3_reset` won't
+        // Failed statements cannot be reused, because `sqlite3_reset` won't
         // be able to restore the statement to its initial state:
         // https://www.sqlite.org/c3ref/reset.html
         //

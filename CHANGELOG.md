@@ -7,6 +7,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 
 #### 7.x Releases
 
+- `7.12.x` Releases - [7.12.0](#7120) - [7.12.1](#7121)
 - `7.11.x` Releases - [7.11.0](#7110) - [7.11.1](#7111)
 - `7.10.x` Releases - [7.10.0](#7100)
 - `7.9.x` Releases - [7.9.0](#790)
@@ -142,6 +143,36 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - [0.110.0](#01100), ...
 
 ---
+
+## Unreleased
+
+- **New**: Xcode 27 compatibility
+- **New**: Bump custom SQLite build to version 3.54.1
+- **New**: `sum(_:orderBy:filter:)` and `total(_:orderBy:filter:)` are available with the system SQLite, from iOS 26, macOS 26, tvOS 26, watchOS 26, and visionOS 26.
+- **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
+- **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
+- **Breaking Change**: Raise minimal SQLite version to 3.36.0
+- **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
+
+## 7.12.1
+
+Released November 30, 2026
+
+- **New**: Optimize database read reentrancy checks by [@groue](https://github.com/groue) and [@renchris](https://github.com/renchris) in [#1897](https://github.com/groue/GRDB.swift/pull/1897)
+- **Fixed**: Ignore interruptions when entering the read-only mode by [@uveshm003](https://github.com/uveshm003) in [#1900](https://github.com/groue/GRDB.swift/pull/1900)
+
+## 7.12.0
+
+Released November 1, 2026
+
+- **New**: Add support for Strings that contain the NUL character by [@groue](https://github.com/groue) and [@nesevis](https://github.com/nesevis) in [#1885](https://github.com/groue/GRDB.swift/pull/1885)
+- **New**: Keep SQLite's error message when a database fails to open by [@builtbysharath](https://github.com/builtbysharath) in [#1889](https://github.com/groue/GRDB.swift/pull/1889)
+- **Fixed**: Fix doubled word in doc comment by [@latent-9](https://github.com/latent-9) in [#1876](https://github.com/groue/GRDB.swift/pull/1876)
+- **Fixed**: Fix an accidentally quadratic behavior in SQLite statement compilation by [@groue](https://github.com/groue) and [@guidedways](https://github.com/guidedways) in [#1881](https://github.com/groue/GRDB.swift/pull/1881)
+- **Fixed**: Work around an SQLite bug in WAL snapshot ordering by [@groue](https://github.com/groue) and [@vburojevic](https://github.com/vburojevic) in [#1884](https://github.com/groue/GRDB.swift/pull/1884)
+- **Fixed**: Fix upsert for WITHOUT ROWID tables with an INTEGER primary key by [@nesevis](https://github.com/nesevis) in [#1879](https://github.com/groue/GRDB.swift/pull/1879)
+- **Fixed**: Support for statement recompilation after the columns are modified in the database schema by [@groue](https://github.com/groue) in [#1893](https://github.com/groue/GRDB.swift/pull/1893)
+- **Fixed**: Fix SharedValueObservation deadlock, ordering, and cancellation by [@groue](https://github.com/groue) in [#1894](https://github.com/groue/GRDB.swift/pull/1894)
 
 ## 7.11.1
 

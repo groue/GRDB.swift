@@ -1335,16 +1335,6 @@ extension PersistableRecordTests {
 
 extension PersistableRecordTests {
     func test_insertAndFetch_as() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1384,16 +1374,6 @@ extension PersistableRecordTests {
     }
     
     func test_insertAndFetch_selection_fetch_column() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1433,16 +1413,6 @@ extension PersistableRecordTests {
     }
     
     func test_insertAndFetch_selection_fetch_column_DatabaseComponents() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1484,16 +1454,6 @@ extension PersistableRecordTests {
     }
 
     func test_insertAndFetch_selection_fetch_allColumns() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1533,16 +1493,6 @@ extension PersistableRecordTests {
     }
     
     func test_insertAndFetch_selection_fetch_allColumns_DatabaseComponents() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1584,16 +1534,6 @@ extension PersistableRecordTests {
     }
     
     func test_insertAndFetch_selection_fetch_allColumns_excluding() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1633,16 +1573,6 @@ extension PersistableRecordTests {
     }
     
     func test_insertAndFetch_selection_fetch_allColumns_excluding_DatabaseComponents() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1688,16 +1618,6 @@ extension PersistableRecordTests {
 
 extension PersistableRecordTests {
     func test_saveAndFetch_as() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1811,16 +1731,6 @@ extension PersistableRecordTests {
     }
     
     func test_saveAndFetch_selection_fetch_column() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -1934,16 +1844,6 @@ extension PersistableRecordTests {
     }
     
     func test_saveAndFetch_selection_fetch_allColumns() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -2059,16 +1959,6 @@ extension PersistableRecordTests {
     }
     
     func test_saveAndFetch_selection_fetch_allColumns_excluding() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("RETURNING clause is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -2188,16 +2078,6 @@ extension PersistableRecordTests {
 
 extension PersistableRecordTests {
     func test_upsert() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         try makeDatabaseQueue().write { db in
             do {
                 let player = FullPlayer(name: "Arthur", score: 1000)
@@ -2325,16 +2205,6 @@ extension PersistableRecordTests {
     }
 
     func test_upsert_WITHOUT_ROWID_optimization() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         struct MyRecord: Codable, FetchableRecord, PersistableRecord {
             var id: String
             var name: String
@@ -2378,17 +2248,62 @@ extension PersistableRecordTests {
         }
     }
     
-    func test_upsertAndFetch_do_update_set_where_with_default_strategy() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
+    func test_upsert_INTEGER_primary_key_WITHOUT_ROWID() throws {
+        struct MyRecord: Codable, FetchableRecord, PersistableRecord {
+            var id: Int64
+            var name: String
         }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
         
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: """
+                CREATE TABLE myRecord(
+                  id INTEGER PRIMARY KEY,
+                  name TEXT NOT NULL
+                ) WITHOUT ROWID;
+                """)
+            
+            let record = MyRecord(id: 1, name: "foo")
+            try record.upsert(db)
+            
+            XCTAssertEqual(lastSQLQuery, """
+                INSERT INTO "myRecord" ("id", "name") \
+                VALUES (1,'foo') \
+                ON CONFLICT DO UPDATE SET "name" = "excluded"."name"
+                """)
+        }
+    }
+    
+    func test_upsertAndFetch_INTEGER_primary_key_WITHOUT_ROWID() throws {
+        struct MyRecord: Codable, FetchableRecord, PersistableRecord {
+            var id: Int64
+            var name: String
+        }
+        
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: """
+                CREATE TABLE myRecord(
+                  id INTEGER PRIMARY KEY,
+                  name TEXT NOT NULL
+                ) WITHOUT ROWID;
+                """)
+            
+            let record = MyRecord(id: 1, name: "foo")
+            let upserted = try record.upsertAndFetch(db)
+            
+            // No rowid in the RETURNING clause: the table has none
+            XCTAssertEqual(lastSQLQuery, """
+                INSERT INTO "myRecord" ("id", "name") \
+                VALUES (1,'foo') \
+                ON CONFLICT DO UPDATE SET "name" = "excluded"."name" \
+                RETURNING *
+                """)
+            
+            XCTAssertEqual(upserted.id, 1)
+            XCTAssertEqual(upserted.name, "foo")
+        }
+    }
+    
+    func test_upsertAndFetch_do_update_set_where_with_default_strategy() throws {
         try makeDatabaseQueue().write { db in
             // Test exemples of https://www.sqlite.org/lang_UPSERT.html
             do {
@@ -2551,16 +2466,6 @@ extension PersistableRecordTests {
     }
     
     func test_upsertAndFetch_do_update_set_where_with_noColumnUnlessSpecified_strategy() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         try makeDatabaseQueue().write { db in
             // Test exemples of https://www.sqlite.org/lang_UPSERT.html
             do {
@@ -2697,16 +2602,6 @@ extension PersistableRecordTests {
     }
     
     func test_upsertAndFetch() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -2800,16 +2695,6 @@ extension PersistableRecordTests {
     }
 
     func test_upsertAndFetch_as() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             do {
@@ -2852,16 +2737,6 @@ extension PersistableRecordTests {
     }
     
     func test_UpsertUpdateStrategy_documentation() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         struct Player: Codable, FetchableRecord, PersistableRecord {
             static let databaseTableName = "other_player"
             var id: Int64 // The primary key

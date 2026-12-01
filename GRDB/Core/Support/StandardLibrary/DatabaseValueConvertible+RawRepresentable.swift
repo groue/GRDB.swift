@@ -39,7 +39,7 @@ extension StatementBinding where Self: RawRepresentable, Self.RawValue: Statemen
 ///     // adopt StatementColumnConvertible:
 ///     extension Color: StatementColumnConvertible { }
 extension StatementColumnConvertible where Self: RawRepresentable, Self.RawValue: StatementColumnConvertible {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         guard let rawValue = RawValue(sqliteStatement: sqliteStatement, index: index) else {

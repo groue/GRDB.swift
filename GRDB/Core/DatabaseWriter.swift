@@ -97,7 +97,6 @@ public protocol DatabaseWriter: DatabaseReader {
     ///
     /// - parameter updates: A closure which accesses the database.
     /// - throws: The error thrown by `updates`.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T
     
     /// Executes database operations, and returns their result after they have
@@ -170,7 +169,6 @@ public protocol DatabaseWriter: DatabaseReader {
     ///
     /// - parameter updates: A closure which accesses the database.
     /// - throws: The error thrown by `updates`.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T
     
     /// Executes database operations, and returns their result after they have
@@ -336,7 +334,7 @@ public protocol DatabaseWriter: DatabaseReader {
     /// any transaction. You'll get a fatal error otherwise.
     ///
     /// Database operations performed by the `value` closure are isolated in a
-    /// transaction: they do not see changes performed by eventual concurrent
+    /// transaction: they do not see changes performed by concurrent
     /// writes (even writes performed by other processes).
     ///
     /// They see the database in the state left by the last updates performed
@@ -348,10 +346,10 @@ public protocol DatabaseWriter: DatabaseReader {
     /// ```swift
     /// try writer.writeWithoutTransaction { db in
     ///     // Delete all players
-    ///     try Player.deleteAll()
+    ///     try Player.deleteAll(db)
     ///
     ///     // Count players concurrently
-    ///     writer.spawnConcurrentRead { db in
+    ///     writer.spawnConcurrentRead { dbResult in
     ///         do {
     ///             let db = try dbResult.get()
     ///             // Guaranteed to be zero
@@ -392,9 +390,9 @@ extension DatabaseWriter {
     /// ```
     ///
     /// Database operations are wrapped in a transaction. If they throw an
-    /// error, the transaction is rollbacked and the error is rethrown.
+    /// error, the transaction is rolled back and the error is rethrown.
     ///
-    /// Concurrent database accesses can not see partial database updates (even
+    /// Concurrent database accesses cannot see partial database updates (even
     /// when performed by other processes).
     ///
     /// Database operations run in the writer dispatch queue, serialized
@@ -412,7 +410,6 @@ extension DatabaseWriter {
     /// - throws: The error thrown by `updates`, or any ``DatabaseError`` that
     ///   would happen while establishing the database access or committing
     ///   the transaction.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func write<T>(_ updates: (Database) throws -> T) throws -> T {
         try writeWithoutTransaction { db in
             var result: T?
@@ -438,17 +435,18 @@ extension DatabaseWriter {
     ///         // Handle success
     ///     case let .failure(error):
     ///         // Handle error
+    ///     }
     /// }
     /// ```
     ///
     /// Database operations run by the `updates` closure are wrapped in
-    /// a transaction. If they throw an error, the transaction is rollbacked.
+    /// a transaction. If they throw an error, the transaction is rolled back.
     ///
     /// The `completion` closure has two arguments: a database connection, and
     /// the result of the transaction. This result is a failure if the
     /// transaction could not be committed or if `updates` has thrown an error.
     ///
-    /// Concurrent database accesses can not see partial database updates
+    /// Concurrent database accesses cannot see partial database updates
     /// performed by `updates` (even when performed by other processes).
     ///
     /// Database operations run in the writer dispatch queue, serialized
@@ -526,7 +524,6 @@ extension DatabaseWriter {
     // MARK: - Erasing the content of the database
     
     /// Erase the database: delete all content, drop all tables, etc.
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func erase() throws {
         try barrierWriteWithoutTransaction { try $0.erase() }
     }
@@ -537,22 +534,10 @@ extension DatabaseWriter {
     /// disk space.
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html>
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func vacuum() throws {
         try writeWithoutTransaction { try $0.execute(sql: "VACUUM") }
     }
     
-    // VACUUM INTO was introduced in SQLite 3.27.0:
-    // https://www.sqlite.org/releaselog/3_27_0.html
-    //
-    // Old versions of SQLCipher won't have it, but I don't know how to perform
-    // availability checks that depend on the version of the SQLCipher CocoaPod
-    // chosen by the application. So let's just have the method fail at runtime.
-    //
-    // This method is declared on DatabaseWriter instead of DatabaseReader,
-    // so that it is not available on DatabaseSnaphot. VACUUM INTO is not
-    // available inside the transaction that is kept open by DatabaseSnaphot.
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Creates a new database file at the specified path with a minimum
     /// amount of disk space.
     ///
@@ -562,27 +547,11 @@ extension DatabaseWriter {
     /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
     ///
     /// - Parameter filePath: file path for new database
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func vacuum(into filePath: String) throws {
         try writeWithoutTransaction {
             try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
         }
     }
-#else
-    /// Creates a new database file at the specified path with a minimum
-    /// amount of disk space.
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
-    ///
-    /// - Parameter filePath: file path for new database
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
-    @available(iOS 14, macOS 10.16, tvOS 14, *)
-    public func vacuum(into filePath: String) throws {
-        try writeWithoutTransaction {
-            try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
-        }
-    }
-#endif
     
     // MARK: - Database Observation
     
@@ -623,9 +592,9 @@ extension DatabaseWriter {
     /// ```
     ///
     /// Database operations are wrapped in a transaction. If they throw an
-    /// error, the transaction is rollbacked and the error is rethrown.
+    /// error, the transaction is rolled back and the error is rethrown.
     ///
-    /// Concurrent database accesses can not see partial database updates (even
+    /// Concurrent database accesses cannot see partial database updates (even
     /// when performed by other processes).
     ///
     /// Database operations run in the writer dispatch queue, serialized
@@ -665,7 +634,6 @@ extension DatabaseWriter {
         try await writeWithoutTransaction { try $0.execute(sql: "VACUUM") }
     }
     
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     /// Creates a new database file at the specified path with a minimum
     /// amount of disk space.
     ///
@@ -680,19 +648,6 @@ extension DatabaseWriter {
             try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
         }
     }
-#else
-    /// Creates a new database file at the specified path with a minimum
-    /// amount of disk space.
-    ///
-    /// Related SQLite documentation: <https://www.sqlite.org/lang_vacuum.html#vacuuminto>
-    ///
-    /// - Parameter filePath: file path for new database
-    public func vacuum(into filePath: String) async throws {
-        try await writeWithoutTransaction {
-            try $0.execute(sql: "VACUUM INTO ?", arguments: [filePath])
-        }
-    }
-#endif
 }
 
 #if canImport(Combine)
@@ -715,10 +670,10 @@ extension DatabaseWriter {
     /// ```
     ///
     /// Database operations are wrapped in a transaction. If they throw an
-    /// error, the transaction is rollbacked and the error completes
+    /// error, the transaction is rolled back and the error completes
     /// the publisher.
     ///
-    /// Concurrent database accesses can not see partial database updates (even
+    /// Concurrent database accesses cannot see partial database updates (even
     /// when performed by other processes).
     ///
     /// Database operations are asynchronously dispatched in the writer dispatch
@@ -776,7 +731,7 @@ extension DatabaseWriter {
     /// The difference is that the last fetches are performed in the `thenRead`
     /// closure. This closure accepts two arguments: a read-only database
     /// connection, and the result of the `updates` function. This allows you to
-    /// pass information from a function to the other (it is ignored in the
+    /// pass information from one function to the other (it is ignored in the
     /// sample code above).
     ///
     /// When you use a ``DatabasePool``, this method applies a scheduling
@@ -855,7 +810,7 @@ extension Publisher where Failure == Error {
 public final class AnyDatabaseWriter {
     private let base: any DatabaseWriter
     
-    /// Creates a new database reader that wraps and forwards operations
+    /// Creates a new database writer that wraps and forwards operations
     /// to `base`.
     public init(_ base: any DatabaseWriter) {
         self.base = base
@@ -879,7 +834,6 @@ extension AnyDatabaseWriter: DatabaseReader {
         base.interrupt()
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ value: (Database) throws -> T) throws -> T {
         try base.read(value)
     }
@@ -896,7 +850,6 @@ extension AnyDatabaseWriter: DatabaseReader {
         base.asyncRead(value)
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func unsafeRead<T>(_ value: (Database) throws -> T) throws -> T {
         try base.unsafeRead(value)
     }
@@ -930,7 +883,6 @@ extension AnyDatabaseWriter: DatabaseReader {
 }
 
 extension AnyDatabaseWriter: DatabaseWriter {
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T {
         try base.writeWithoutTransaction(updates)
     }
@@ -941,7 +893,6 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try await base.writeWithoutTransaction(updates)
     }
 
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T {
         try base.barrierWriteWithoutTransaction(updates)
     }

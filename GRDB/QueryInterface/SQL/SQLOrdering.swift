@@ -21,20 +21,24 @@ public struct SQLOrdering: Sendable {
         ///     ORDER BY score
         case expression(SQLExpression)
         
-        /// An ascending expression
+        /// An ascending expression with NULLS first
         ///
         ///     ORDER BY score ASC
         case asc(SQLExpression)
         
-        /// An descending expression
+        /// A descending expression with NULLS last
         ///
         ///     ORDER BY score DESC
         case desc(SQLExpression)
         
-        /// Only available from SQLite 3.30.0
+        /// An ascending expression with NULLS last
+        ///
+        ///     ORDER BY score ASC NULLS LAST
         case ascNullsLast(SQLExpression)
         
-        /// Only available from SQLite 3.30.0
+        /// A descending expression with NULLS first
+        ///
+        ///     ORDER BY score DESC NULLS FIRST
         case descNullsFirst(SQLExpression)
         
         /// A literal SQL ordering

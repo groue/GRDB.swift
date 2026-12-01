@@ -59,7 +59,7 @@ extension DatabaseRegionObservation {
     /// ```swift
     /// let observation = DatabaseRegionObservation(tracking: Player.all())
     ///
-    /// let cancellable = try observation.start(in: dbQueue) { error in
+    /// let cancellable = observation.start(in: dbQueue) { error in
     ///     // handle error
     /// } onChange: { (db: Database) in
     ///     print("A modification of the player table has just been committed.")
@@ -202,7 +202,7 @@ extension DatabasePublishers {
         }
         
         public func receive<S>(subscriber: S)
-        where S: Subscriber & GRDBSendableMetatype,
+        where S: Subscriber & SendableMetatype,
               Failure == S.Failure,
               Output == S.Input
         {
@@ -216,7 +216,7 @@ extension DatabasePublishers {
     
     private class DatabaseRegionSubscription<Downstream>:
         Subscription, @unchecked Sendable
-    where Downstream: Subscriber & GRDBSendableMetatype,
+    where Downstream: Subscriber & SendableMetatype,
           Downstream.Failure == Error,
           Downstream.Input == Database
     {

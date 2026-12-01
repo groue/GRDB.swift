@@ -1,7 +1,6 @@
 import SwiftUI
 
-struct PlayerEditionView: View {
-    @Environment(\.isPresented) var isPresented
+struct PlayerEditView: View {
     @Environment(\.appDatabase) var appDatabase
     @State var form: PlayerForm
     var player: Player
@@ -16,11 +15,9 @@ struct PlayerEditionView: View {
             PlayerFormView(form: $form)
         }
         .navigationTitle(player.name)
-        .onChange(of: isPresented) {
-            if !isPresented {
-                // Back button was pressed
-                save()
-            }
+        .onDisappear {
+            // Back button was pressed
+            save()
         }
     }
     
@@ -36,6 +33,6 @@ struct PlayerEditionView: View {
 
 #Preview {
     NavigationStack {
-        PlayerEditionView(player: .makeRandom())
+        PlayerEditView(player: .makeRandom())
     }
 }

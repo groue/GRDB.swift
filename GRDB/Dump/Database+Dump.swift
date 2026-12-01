@@ -83,7 +83,7 @@ extension Database {
     ///   - stableOrder: A boolean value that controls the ordering of
     ///     rows fetched from views. If false (the default), rows are
     ///     printed in the order specified by the view (which may be
-    ///     undefined). It true, outputted rows are always printed in the
+    ///     undefined). If true, outputted rows are always printed in the
     ///     same stable order. The purpose of this stable order is to make
     ///     the output suitable for testing.
     ///   - stream: A stream for text output, which directs output to the
@@ -131,7 +131,7 @@ extension Database {
     /// > (those with a name that starts with "sqlite_" or "grdb_").
     /// >
     /// > [Shadow tables](https://www.sqlite.org/vtab.html#xshadowname) are
-    /// > not recorded, starting SQLite 3.37+.
+    /// > not recorded, starting with SQLite 3.37.
     ///
     /// - Parameters:
     ///   - format: The output format.
@@ -167,7 +167,7 @@ extension Database {
     /// > (those with a name that starts with "sqlite_" or "grdb_").
     /// >
     /// > [Shadow tables](https://www.sqlite.org/vtab.html#xshadowname) are
-    /// > not recorded, starting SQLite 3.37+.
+    /// > not recorded, starting with SQLite 3.37.
     ///
     /// - Parameters:
     ///   - stream: A stream for text output, which directs output to the
@@ -334,7 +334,7 @@ extension Database {
             return table.kind == .shadow
         }
 #else
-        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) { // SQLite 3.37+
+        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
             guard let table = try table(tableName) else {
                 // Not a table
                 return false

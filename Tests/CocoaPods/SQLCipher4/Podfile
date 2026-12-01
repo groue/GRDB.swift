@@ -1,9 +1,9 @@
-platform :macos, '10.15'
+platform :macos, '12.0'
 use_frameworks!
 
 def common
   pod 'GRDB.swift/SQLCipher', path: '../../..'
-  pod 'SQLCipher', '~> 4.0', inhibit_warnings: true
+  pod 'SQLCipher', '~> 4.5', inhibit_warnings: true
 end
 
 target 'GRDBTests' do
@@ -17,9 +17,9 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     target.build_configurations.each do |config|
-      # Workaround for Xcode 14.3+
+      # Workaround for Xcode 14.3+/Xcode 27
       # https://github.com/CocoaPods/CocoaPods/issues/11839
-      config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '10.15'
+      config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '12.0'
       config.build_settings['GCC_OPTIMIZATION_LEVEL'] = '3'
     end
   end

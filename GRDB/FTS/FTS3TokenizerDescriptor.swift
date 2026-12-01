@@ -95,13 +95,8 @@ public struct FTS3TokenizerDescriptor: Sendable {
             break
         case .keep:
             arguments.append("remove_diacritics=0")
-        #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
         case .remove:
             arguments.append("remove_diacritics=2")
-        #else
-        case .remove:
-            arguments.append("remove_diacritics=2")
-        #endif
         }
         if !separators.isEmpty {
             // TODO: test "=" and "\"", "(" and ")" as separators, with

@@ -59,7 +59,7 @@ opt_in_rules:
   - pattern_matching_keywords
   - prohibited_super_call
   - reduce_into
-  - redundant_self_in_closure
+  - redundant_self
   - redundant_type_annotation
   - shorthand_optional_binding
   - sorted_first_last

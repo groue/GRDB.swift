@@ -3,7 +3,7 @@
 #endif
 import Dispatch
 
-/// SchedulingWatchdog makes sure that databases connections are used on correct
+/// SchedulingWatchdog makes sure that database connections are used on correct
 /// dispatch queues, and warns the user with a fatal error whenever she misuses
 /// a database connection.
 ///
@@ -12,14 +12,14 @@ import Dispatch
 /// <https://github.com/groue/GRDB.swift/issues/55>. To support this use case, a
 /// single dispatch queue can be temporarily shared by two or more connections.
 ///
-/// - SchedulingWatchdog.makeSerializedQueue(allowingDatabase:) creates a
-///   dispatch queue that allows one database.
+/// - SchedulingWatchdog.allowDatabase(_:onQueue:) makes a dispatch queue
+///   allow one database.
 ///
 ///   It does so by registering one instance of SchedulingWatchdog as a specific
 ///   of the dispatch queue, a SchedulingWatchdog that allows that database only.
 ///
 ///   Later on, the queue can be shared by several databases with the method
-///   inheritingAllowedDatabases(from:execute:). See SerializedDatabase.sync()
+///   inheritingAllowedDatabases(_:execute:). See SerializedDatabase.sync()
 ///   for an example.
 ///
 /// - preconditionValidQueue() crashes whenever a database is used in an invalid
@@ -77,6 +77,7 @@ final class SchedulingWatchdog: @unchecked Sendable {
         allowedDatabases.contains { $0 === db }
     }
     
+    /// When nil, no database is allowed in the current execution context.
     static var current: SchedulingWatchdog? {
         DispatchQueue.getSpecific(key: watchDogKey)
     }

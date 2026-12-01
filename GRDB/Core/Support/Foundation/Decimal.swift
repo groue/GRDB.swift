@@ -21,9 +21,9 @@ extension Decimal: DatabaseValueConvertible {
             .databaseValue
     }
     
-    /// Creates an `Decimal` with the specified database value.
+    /// Creates a `Decimal` with the specified database value.
     ///
-    /// If the database value contains a integer or a double, returns a
+    /// If the database value contains an integer or a double, returns a
     /// `Decimal` initialized from this number.
     ///
     /// If the database value contains a string, parses the string with the
@@ -47,7 +47,7 @@ extension Decimal: DatabaseValueConvertible {
 
 /// Decimal adopts StatementColumnConvertible
 extension Decimal: StatementColumnConvertible {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         switch sqlite3_column_type(sqliteStatement, index) {
@@ -56,9 +56,8 @@ extension Decimal: StatementColumnConvertible {
         case SQLITE_FLOAT:
             self.init(sqlite3_column_double(sqliteStatement, index))
         case SQLITE_TEXT:
-            self.init(
-                string: String(cString: sqlite3_column_text(sqliteStatement, index)!),
-                locale: _posixLocale)
+            let string = String(sqliteStatement: sqliteStatement, index: index)
+            self.init(string: string, locale: _posixLocale)
         default:
             return nil
         }

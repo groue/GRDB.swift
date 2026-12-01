@@ -50,7 +50,7 @@ extension Date: DatabaseValueConvertible {
         storageDateFormatter.string(from: self).databaseValue
     }
     
-    /// Creates an `Date` with the specified database value.
+    /// Creates a `Date` with the specified database value.
     ///
     /// If the database value contains a number, that number is interpreted as a
     /// timeinterval since 00:00:00 UTC on 1 January 1970.
@@ -132,7 +132,7 @@ extension Date: StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         switch sqlite3_column_type(sqliteStatement, index) {

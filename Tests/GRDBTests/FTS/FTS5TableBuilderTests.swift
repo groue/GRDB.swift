@@ -143,11 +143,7 @@ class FTS5TableBuilderTests: GRDBTestCase {
         }
     }
 
-    #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
     func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard Database.sqliteLibVersionNumber >= 3027000 else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             try db.create(virtualTable: "documents", using: FTS5()) { t in
@@ -157,23 +153,7 @@ class FTS5TableBuilderTests: GRDBTestCase {
             assertDidExecute(sql: "CREATE VIRTUAL TABLE \"documents\" USING fts5(content, tokenize='''unicode61'' ''remove_diacritics'' ''2''')")
         }
     }
-    #else
-    func testUnicode61TokenizerDiacriticsRemove() throws {
-        guard #available(iOS 14, macOS 10.16, tvOS 14, *) else {
-            throw XCTSkip("remove_diacritics=2 is not available")
-        }
-        
-        let dbQueue = try makeDatabaseQueue()
-        try dbQueue.inDatabase { db in
-            try db.create(virtualTable: "documents", using: FTS5()) { t in
-                t.tokenizer = .unicode61(diacritics: .remove)
-                t.column("content")
-            }
-            assertDidExecute(sql: "CREATE VIRTUAL TABLE \"documents\" USING fts5(content, tokenize='''unicode61'' ''remove_diacritics'' ''2''')")
-        }
-    }
-    #endif
-
+    
     func testUnicode61TokenizerSeparators() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
@@ -366,16 +346,6 @@ class FTS5TableBuilderTests: GRDBTestCase {
     
     // Regression test for <https://github.com/groue/GRDB.swift/issues/1390>
     func testIssue1390() throws {
-#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        guard Database.sqliteLibVersionNumber >= 3035000 else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#else
-        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
-            throw XCTSkip("UPSERT is not available")
-        }
-#endif
-        
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             struct Content: Codable, Hashable, PersistableRecord {
