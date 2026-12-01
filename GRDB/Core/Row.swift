@@ -321,8 +321,8 @@ extension Row {
     // MARK: - Extracting Values
     
     /// Fatal errors if index is out of bounds
-    @inline(__always)
-    @usableFromInline
+    @inline(always)
+    @inlinable
     /* private */ func _checkIndex(_ index: Int, file: StaticString = #file, line: UInt = #line) {
         GRDBPrecondition(index >= 0 && index < count, "row index out of range", file: file, line: line)
     }
@@ -425,7 +425,7 @@ extension Row {
     /// let row = try Row.fetchOne(db, sql: "SELECT NULL")!
     /// let name: String? = row[0] // nil
     /// ```
-    @inline(__always)
+    @inline(always)
     @inlinable
     public subscript<Value: DatabaseValueConvertible & StatementColumnConvertible>(_ index: Int) -> Value {
         try! decode(Value.self, atIndex: index)
@@ -1253,7 +1253,7 @@ extension Row {
     /// ```
     ///
     /// - throws: Any error that happens during the decoding.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func decode<Value: DatabaseValueConvertible & StatementColumnConvertible>(
         _ type: Value.Type = Value.self,

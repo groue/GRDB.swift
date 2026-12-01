@@ -1,17 +1,17 @@
 // MARK: - Update Callbacks
 
 extension MutablePersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func willUpdate(_ db: Database, columns: Set<String>) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func aroundUpdate(_ db: Database, columns: Set<String>, update: () throws -> PersistenceSuccess) throws {
         _ = try update()
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func didUpdate(_ updated: PersistenceSuccess) { }
 }

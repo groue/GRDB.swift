@@ -1,17 +1,17 @@
 // MARK: - Insert Callbacks
 
 extension MutablePersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public mutating func willInsert(_ db: Database) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func aroundInsert(_ db: Database, insert: () throws -> InsertionSuccess) throws {
         _ = try insert()
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public mutating func didInsert(_ inserted: InsertionSuccess) { }
 }

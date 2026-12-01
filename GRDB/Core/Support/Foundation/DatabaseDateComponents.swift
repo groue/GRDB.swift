@@ -79,7 +79,7 @@ extension DatabaseDateComponents: StatementColumnConvertible {
     /// - parameters:
     ///     - sqliteStatement: A pointer to an SQLite statement.
     ///     - index: The column index.
-    @inline(__always)
+    @inline(always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         guard let cString = sqlite3_column_text(sqliteStatement, index) else {

@@ -1,11 +1,11 @@
 // MARK: - Insert Callbacks
 
 extension PersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func willInsert(_ db: Database) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func didInsert(_ inserted: InsertionSuccess) { }
 }

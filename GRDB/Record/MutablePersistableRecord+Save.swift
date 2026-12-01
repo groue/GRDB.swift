@@ -1,17 +1,17 @@
 // MARK: - Save Callbacks
 
 extension MutablePersistableRecord {
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func willSave(_ db: Database) throws { }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func aroundSave(_ db: Database, save: () throws -> PersistenceSuccess) throws {
         _ = try save()
     }
     
-    @inline(__always)
+    @inline(always)
     @inlinable
     public func didSave(_ saved: PersistenceSuccess) { }
 }

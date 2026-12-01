@@ -26,7 +26,7 @@ public func databaseQuestionMarks(count: Int) -> String {
 // MARK: - Internal
 
 /// Reserved for GRDB: do not use.
-@inline(__always)
+@inline(always)
 @inlinable
 func GRDBPrecondition(
     _ condition: @autoclosure() -> Bool,
