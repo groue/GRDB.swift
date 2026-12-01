@@ -71,6 +71,7 @@ Session.vim
 # Build generated
 build/
 DerivedData
+/Package.resolved
 
 # Various settings
 *.pbxuser
