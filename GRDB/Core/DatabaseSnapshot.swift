@@ -153,7 +153,6 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
     
     // MARK: - Reading from Database
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ block: (Database) throws -> T) rethrows -> T {
         try reader.sync(block)
     }
@@ -170,7 +169,6 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
         reader.async { value(.success($0)) }
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func unsafeRead<T>(_ value: (Database) throws -> T) rethrows -> T {
         try reader.sync(value)
     }

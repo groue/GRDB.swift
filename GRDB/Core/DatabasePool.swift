@@ -335,7 +335,6 @@ extension DatabasePool: DatabaseReader {
     
     // MARK: - Reading from Database
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func read<T>(_ value: (Database) throws -> T) throws -> T {
         GRDBPrecondition(currentReader == nil, "Database methods are not reentrant.")
         guard let readerPool else {
@@ -417,7 +416,6 @@ extension DatabasePool: DatabaseReader {
         }
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func unsafeRead<T>(_ value: (Database) throws -> T) throws -> T {
         GRDBPrecondition(currentReader == nil, "Database methods are not reentrant.")
         guard let readerPool else {
@@ -784,7 +782,6 @@ extension DatabasePool: DatabaseReader {
 extension DatabasePool: DatabaseWriter {
     // MARK: - Writing in Database
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func writeWithoutTransaction<T>(_ updates: (Database) throws -> T) rethrows -> T {
         try writer.sync(updates)
     }
@@ -795,7 +792,6 @@ extension DatabasePool: DatabaseWriter {
         try await writer.execute(updates)
     }
     
-    @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
     public func barrierWriteWithoutTransaction<T>(_ updates: (Database) throws -> T) throws -> T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
