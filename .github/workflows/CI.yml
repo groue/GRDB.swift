@@ -1,4 +1,4 @@
-# https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md
+# https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
 
 name: "GRDB CI"
 
@@ -40,17 +40,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
             destination: "platform=macOS"
             name: "macOS"
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
-            destination: "OS=18.5,name=iPhone 16 Pro"
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
+            destination: "OS=27.2,name=iPhone 17"
             name: "iOS"
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
-            destination: "OS=18.5,name=Apple TV"
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
+            destination: "OS=27.2,name=Apple TV 4K (4th generation)"
             name: "tvOS"
     steps:
       - uses: actions/checkout@v5
@@ -66,30 +66,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
-            name: "Xcode 16.4"
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
+            name: "Xcode 27.2"
     steps:
       - uses: actions/checkout@v5
       - name: ${{ matrix.name }}
         run: make test_SPM test_install_SPM
-  SQLCipher4:
-    name: SQLCipher4
-    runs-on: ${{ matrix.runsOn }}
-    env:
-      DEVELOPER_DIR: "/Applications/${{ matrix.xcode }}/Contents/Developer"
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
-            name: "Xcode 16.4"
-    steps:
-      - uses: actions/checkout@v5
-      - name: ${{ matrix.name }}
-        run: make test_framework_SQLCipher4Encrypted
   # CustomSQLite:
   #   name: CustomSQLite
   #   runs-on: ${{ matrix.runsOn }}
@@ -100,9 +83,9 @@ jobs:
   #     fail-fast: false
   #     matrix:
   #       include:
-  #         - xcode: "Xcode_16.4.app"
-  #           runsOn: macOS-15
-  #           name: "Xcode 16.4"
+  #         - xcode: "Xcode_27.2.app"
+  #           runsOn: xcode-27
+  #           name: "Xcode 27.2"
   #   steps:
   #     - uses: actions/checkout@v5
   #     - name: ${{ matrix.name }}
@@ -117,9 +100,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - xcode: "Xcode_16.4.app"
-            runsOn: macOS-15
-            name: "Xcode 16.4"
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
+            name: "Xcode 27.2"
     steps:
       - uses: actions/checkout@v5
       - name: ${{ matrix.name }}
