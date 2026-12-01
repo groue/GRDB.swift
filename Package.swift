@@ -108,6 +108,7 @@ let package = Package(
                 "Performance",
                 "SPM",
                 "Swift6Migration",
+                "Traits",
                 "generatePerformanceReport.rb",
                 "parsePerformanceTests.rb",
             ],
