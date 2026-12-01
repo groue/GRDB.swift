@@ -6,6 +6,7 @@ MODULEMAP_FILE = $(SRCROOT)/Support/module.modulemap
 SWIFT_VERSION = 6.1
 SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT = YES
 OTHER_SWIFT_FLAGS = $(inherited) -D GRDBFRAMEWORK
+SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES = YES
 
 // Slow compilation hunt:
 // OTHER_SWIFT_FLAGS = $(inherited) -Xfrontend -warn-long-expression-type-checking=100 -Xfrontend -warn-long-function-bodies=100

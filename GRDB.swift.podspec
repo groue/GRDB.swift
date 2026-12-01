@@ -25,6 +25,7 @@ Pod::Spec.new do |s|
     }
     ss.pod_target_xcconfig = {
       'SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT' => 'YES',
+      'SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES' => 'YES',
     }
   end
   
@@ -39,6 +40,7 @@ Pod::Spec.new do |s|
     }
     ss.pod_target_xcconfig = {
       'SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT' => 'YES',
+      'SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES' => 'YES',
     }
   end
 end

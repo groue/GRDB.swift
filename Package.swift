@@ -85,6 +85,7 @@ let package = Package(
             swiftSettings: swiftSettings + [
                 .enableUpcomingFeature("MemberImportVisibility"),
                 .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+                .enableUpcomingFeature("InferIsolatedConformances"),
             ]),
         .testTarget(
             name: "GRDBTests",
