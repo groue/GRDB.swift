@@ -202,7 +202,7 @@ extension DatabasePublishers {
         }
         
         public func receive<S>(subscriber: S)
-        where S: Subscriber & GRDBSendableMetatype,
+        where S: Subscriber & SendableMetatype,
               Failure == S.Failure,
               Output == S.Input
         {
@@ -216,7 +216,7 @@ extension DatabasePublishers {
     
     private class DatabaseRegionSubscription<Downstream>:
         Subscription, @unchecked Sendable
-    where Downstream: Subscriber & GRDBSendableMetatype,
+    where Downstream: Subscriber & SendableMetatype,
           Downstream.Failure == Error,
           Downstream.Input == Database
     {
