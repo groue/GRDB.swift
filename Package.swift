@@ -1,4 +1,4 @@
-// swift-tools-version:6.1
+// swift-tools-version:6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import Foundation
@@ -115,6 +115,5 @@ let package = Package(
                 .enableUpcomingFeature("InferSendableFromCaptures"),
                 .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
             ])
-    ],
-    swiftLanguageModes: [.v6]
+    ]
 )

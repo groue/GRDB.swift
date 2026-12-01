@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.source   = { :git => 'https://github.com/groue/GRDB.swift.git', :tag => "v#{s.version}" }
   s.module_name = 'GRDB'
   
-  s.swift_versions = ['6.1']
+  s.swift_versions = ['6.4']
   s.ios.deployment_target = '15.0'
   s.osx.deployment_target = '12.0'
   s.watchos.deployment_target = '9.0'
