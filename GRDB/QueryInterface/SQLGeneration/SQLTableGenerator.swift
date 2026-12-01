@@ -125,7 +125,7 @@ struct SQLTableGenerator {
                 tableOptions.append("STRICT")
             }
 #else
-            if #available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) { // SQLite 3.37+
+            if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
                 if options.contains(.strict) {
                     tableOptions.append("STRICT")
                 }

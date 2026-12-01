@@ -160,7 +160,7 @@ extension Database {
     }
 #else
     /// Returns information about a table or a view
-    @available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) // SQLite 3.37+
+    @available(iOS 15.4, macOS 12.4, tvOS 15.4, *) // SQLite 3.37+
     func table(_ tableName: String) throws -> TableInfo? {
         for schemaID in try fetchSchemaIdentifiers() {
             if let result = try table(for: DatabaseObjectID(name: tableName, schemaID: schemaID)) {
@@ -171,7 +171,7 @@ extension Database {
     }
     
     /// Returns information about a table or a view
-    @available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) // SQLite 3.37+
+    @available(iOS 15.4, macOS 12.4, tvOS 15.4, *) // SQLite 3.37+
     func table(for table: DatabaseObjectID) throws -> TableInfo? {
         try _table(for: table)
     }
@@ -582,7 +582,7 @@ extension Database {
             return try self.table(for: table)!.isWithoutRowIDTable == false
         }
 #else
-        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, watchOS 8.5, *) { // SQLite 3.37+
+        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
             return try self.table(for: table)!.isWithoutRowIDTable == false
         }
 #endif
