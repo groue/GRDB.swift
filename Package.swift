@@ -18,7 +18,6 @@ var swiftSettings: [SwiftSetting] = [
     // Not all Linux distributions have support for WAL snapshots.
     .define("SQLITE_DISABLE_SNAPSHOT", .when(platforms: [.linux])),
     .define("SQLITE_HAS_CODEC", .when(traits: ["SQLCipher"])),
-    .define("SQLCipher", .when(traits: ["SQLCipher"])),
 ]
 var cSettings: [CSetting] = [
     .define("SQLITE_HAS_CODEC", .when(traits: ["SQLCipher"])),
@@ -59,14 +58,14 @@ let package = Package(
         .library(name: "GRDB-dynamic", type: .dynamic, targets: ["GRDB"]),
     ],
     traits: [
-        .default(enabledTraits: ["SQLite"]),
+        .default(enabledTraits: ["SystemSQLite"]),
         .trait(
-            name: "SQLite",
-            description: "Use SQLite without SQLCipher.",
+            name: "SystemSQLite",
+            description: "Use the SQLite library installed on the system, unless overridden by another trait.",
         ),
         .trait(
             name: "SQLCipher",
-            description: "Enable SQLCipher.",
+            description: "Use SQLCipher instead of the SQLite library installed on the system.",
         ),
     ],
     dependencies: dependencies,
@@ -83,7 +82,7 @@ let package = Package(
         .target(
             name: "GRDB",
             dependencies: [
-                .target(name: "GRDBSQLite", condition: .when(traits: ["SQLite"])),
+                .target(name: "GRDBSQLite", condition: .when(traits: ["SystemSQLite"])),
                 .product(name: "SQLCipher", package: "SQLCipher.swift", condition: .when(traits: ["SQLCipher"])),
                 .target(name: "GRDBSQLCipher", condition: .when(traits: ["SQLCipher"])),
             ],
