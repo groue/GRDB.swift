@@ -1615,14 +1615,16 @@ try Int.fetchOne(db, request) // Int?
 
 **If not all SQLite APIs are exposed in GRDB, you can still use the [SQLite C Interface](https://www.sqlite.org/c3ref/intro.html) and call [SQLite C functions](https://www.sqlite.org/c3ref/funclist.html).**
 
-To access the C SQLite functions from SQLCipher or the system SQLite, you need to perform an extra import:
+To access the C SQLite functions, import the module of the SQLite library that GRDB uses: `SQLite3` for the system SQLite, or `SQLCipher` when GRDB uses [SQLCipher](#encryption):
 
 ```swift
-import SQLite3   // System SQLite
-import SQLCipher // SQLCipher
+import SQLite3      // System SQLite
+// import SQLCipher // SQLCipher
 
 let sqliteVersion = String(cString: sqlite3_libversion())
 ```
+
+When GRDB uses SQLCipher, import `SQLCipher` only. Importing `SQLite3`, or `GRDBSQLite` (the GRDB module that wraps the system SQLite), can link the system SQLite next to SQLCipher, which will create undefined behavior and should be avoided.
 
 Raw pointers to database connections and statements are available through the `Database.sqliteConnection` and `Statement.sqliteStatement` properties:
 
