@@ -525,11 +525,11 @@ public struct SQLExpression: Sendable {
         static let jsonExtractSQL = BinaryOperator("->>")
 #else
         /// The `->` SQL operator
-        @available(iOS 16, macOS 13.2, tvOS 17, watchOS 9, *) // SQLite 3.38+
+        @available(iOS 16, macOS 13.2, tvOS 17, *) // SQLite 3.38+
         static let jsonExtractJSON = BinaryOperator("->", isJSONValue: true)
         
         /// The `->>` SQL operator
-        @available(iOS 16, macOS 13.2, tvOS 17, watchOS 9, *) // SQLite 3.38+
+        @available(iOS 16, macOS 13.2, tvOS 17, *) // SQLite 3.38+
         static let jsonExtractSQL = BinaryOperator("->>")
 #endif
     }
@@ -2139,7 +2139,7 @@ extension SQLExpression {
         }
     }
 #else
-    @available(iOS 16, tvOS 17, watchOS 9, *) // SQLite 3.38+ with exceptions for macOS
+    @available(iOS 16, tvOS 17, *) // SQLite 3.38+ with exceptions for macOS
     /// Returns an expression suitable in JSON building contexts.
     var jsonBuilderExpression: SQLExpression {
         switch preferredJSONInterpretation {
