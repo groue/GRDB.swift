@@ -4584,9 +4584,22 @@ Encryption
 
 **GRDB can encrypt your database with [SQLCipher](https://www.zetetic.net/sqlcipher/) v4.5+.**
 
-To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), edit the package traits for your Xcode project's Package Dependencies:
-- Enable `SQLCipher`
-- Disable `SQLite` (and any default trait)
+To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), enable the `SQLCipher` trait of the GRDB package. It takes precedence over the `SystemSQLite` trait, which is enabled by default, and possibly by other packages of your project.
+
+In the Package Dependencies of an Xcode project, select the GRDB package and check `SQLCipher`.
+
+In a `Package.swift` file, list `SQLCipher` in the traits of the GRDB dependency:
+
+```swift
+dependencies: [
+    .package(
+        url: "https://github.com/groue/GRDB.swift.git",
+        from: "8.0.0",
+        traits: ["SQLCipher"])
+]
+```
+
+If another package of your project enables the `SQLCipher` trait, and the Swift Package Manager fails to resolve dependencies with the error "exhausted attempts to resolve the dependencies graph", add the [SQLCipher.swift](https://github.com/sqlcipher/SQLCipher.swift) package to the dependencies of your project, without linking any of its products to your targets.
 
 To use SQLCipher with [CocoaPods](http://cocoapods.org/), specify in your `Podfile`:
 
