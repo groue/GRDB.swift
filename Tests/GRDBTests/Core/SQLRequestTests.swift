@@ -41,9 +41,16 @@ class SQLRequestTests: GRDBTestCase {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.inDatabase { db in
             let request = SQLRequest(sql: "SELECT 1", cached: true)
+            
+            // The cached statement is reused when no one holds it.
+            weak let statement = try request.makePreparedRequest(db, forSingleResult: false).statement
+            XCTAssertNotNil(statement)
+            XCTAssertTrue(try request.makePreparedRequest(db, forSingleResult: false).statement === statement)
+            
+            // The cached statement is not reused while it is held.
             let preparedRequest1 = try request.makePreparedRequest(db, forSingleResult: false)
             let preparedRequest2 = try request.makePreparedRequest(db, forSingleResult: false)
-            XCTAssertTrue(preparedRequest1.statement === preparedRequest2.statement)
+            XCTAssertTrue(preparedRequest1.statement !== preparedRequest2.statement)
         }
     }
     

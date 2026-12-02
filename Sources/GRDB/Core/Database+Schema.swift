@@ -70,7 +70,7 @@ extension Database {
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/pragma.html#pragma_schema_version>
     public func schemaVersion() throws -> Int32 {
-        try Int32.fetchOne(internalCachedStatement(sql: "PRAGMA schema_version"))!
+        try Int32.fetchOne(cachedStatement(sql: "PRAGMA schema_version"))!
     }
     
     /// Clears the database schema cache.
@@ -98,8 +98,7 @@ extension Database {
         // https://www.sqlite.org/c3ref/prepare.html), but the recompilation
         // does not update the statement information gathered by
         // `StatementAuthorizer` at compilation time.
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
     }
     
     /// Clears the database schema cache if the database schema has changed

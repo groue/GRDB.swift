@@ -300,13 +300,8 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// The cache for the available database schemas (main, temp, attached databases).
     var schemaCache = SchemaCache()
     
-    /// The cache for statements managed by GRDB. It is distinct from
-    /// `publicStatementCache` so that we do not mess with statement arguments
-    /// set by the user.
-    lazy var internalStatementCache = StatementCache(database: self)
-    
-    /// The cache for statements managed by the user.
-    lazy var publicStatementCache = StatementCache(database: self)
+    /// The cache for statements, used by both GRDB and the user.
+    lazy var statementCache = StatementCache(database: self)
     
     /// The database authorizer provides information about compiled
     /// database statements, and prevents the truncate optimization when
@@ -672,8 +667,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         
         // Finalize all cached statements since they would prevent
         // immediate connection closing.
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
         
         // https://www.sqlite.org/c3ref/close.html
         // > If the database connection is associated with unfinalized prepared
@@ -716,8 +710,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         
         // Finalize all cached statements since they would prevent
         // immediate connection closing.
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
         
         // https://www.sqlite.org/c3ref/close.html
         // > If sqlite3_close_v2() is called with unfinalized prepared
@@ -850,7 +843,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             // concurrent and we can pretend it occurred before or after
             // the PRAGMA.
             try ignoringInterruption {
-                try internalCachedStatement(sql: "PRAGMA query_only = 1").execute()
+                try cachedStatement(sql: "PRAGMA query_only = 1").execute()
             }
         }
         readOnlyDepth += 1
@@ -870,7 +863,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             // concurrent and we can pretend it occurred before or after
             // the PRAGMA.
             try ignoringInterruption {
-                try internalCachedStatement(sql: "PRAGMA query_only = 0").execute()
+                try cachedStatement(sql: "PRAGMA query_only = 0").execute()
             }
         }
     }
@@ -1861,8 +1854,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             sqlite3_db_release_memory(sqliteConnection)
         }
         schemaCache.clear()
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
     }
     
     // MARK: - Erasing
