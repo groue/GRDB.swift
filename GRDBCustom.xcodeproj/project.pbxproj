@@ -71,7 +71,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		56FF360A2FCC8CBA00E841A9 /* GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56FF36B42FCC8CBA00E841A9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = GRDB; sourceTree = "<group>"; };
+		56FF360A2FCC8CBA00E841A9 /* GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56FF36B42FCC8CBA00E841A9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
 		56FF3CD82FCC8D9600E841A9 /* GRDBTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 

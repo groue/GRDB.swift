@@ -8,7 +8,7 @@ on:
       - master
       - development
     paths:
-      - 'GRDB/**'
+      - 'Sources/**'
       - 'Tests/**'
       - '.github/workflows/**'
       - 'Makefile'
@@ -16,7 +16,7 @@ on:
       - 'SQLiteCustom/src'
   pull_request:
     paths:
-      - 'GRDB/**'
+      - 'Sources/**'
       - 'Tests/**'
       - '.github/workflows/**'
       - 'Makefile'

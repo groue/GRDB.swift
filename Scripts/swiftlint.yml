@@ -1,5 +1,5 @@
 included:
-  - ../GRDB
+  - ../Sources/GRDB
 
 disabled_rules:
   - comment_spacing

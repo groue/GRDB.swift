@@ -86,7 +86,6 @@ let package = Package(
                 .product(name: "SQLCipher", package: "SQLCipher.swift", condition: .when(traits: ["SQLCipher"])),
                 .target(name: "GRDBSQLCipher", condition: .when(traits: ["SQLCipher"])),
             ],
-            path: "GRDB",
             resources: [.copy("PrivacyInfo.xcprivacy")],
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
