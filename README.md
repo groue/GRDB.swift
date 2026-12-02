@@ -4603,6 +4603,8 @@ dependencies: [
 
 If another package of your project enables the `SQLCipher` trait, and the Swift Package Manager fails to resolve dependencies with the error "exhausted attempts to resolve the dependencies graph", add the [SQLCipher.swift](https://github.com/sqlcipher/SQLCipher.swift) package to the dependencies of your project, without linking any of its products to your targets.
 
+> **Note**: [**:fire: EXPERIMENTAL**](#what-are-experimental-features) The `SQLCipher` trait is experimental, because future versions of Swift or Xcode might link the system SQLite next to SQLCipher, which would create undefined behavior.
+
 To use SQLCipher with [CocoaPods](http://cocoapods.org/), specify in your `Podfile`:
 
 ```ruby
