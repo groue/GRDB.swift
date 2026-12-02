@@ -14,7 +14,6 @@ smokeTest: test_framework_GRDBiOS_maxTarget test_framework_GRDBiOS_minTarget tes
 # Tools
 
 GIT := $(shell command -v git)
-POD := $(shell command -v pod)
 XCRUN := $(shell command -v xcrun)
 XCODEBUILD := set -o pipefail && $(shell command -v xcodebuild)
 
@@ -79,8 +78,7 @@ test_framework_GRDB: test_framework_GRDBOSX test_framework_GRDBiOS test_framewor
 test_framework_GRDBCustom: test_framework_GRDBCustomSQLiteOSX test_framework_GRDBCustomSQLiteiOS
 test_SPM_SQLCipher: test_SPM_SQLCipherUnencrypted test_SPM_SQLCipherEncrypted
 test_archive: test_universal_xcframework
-test_install: test_install_manual test_install_SPM test_install_customSQLite test_install_GRDB_CocoaPods
-test_CocoaPodsLint: test_CocoaPodsLint_GRDB
+test_install: test_install_manual test_install_SPM test_install_customSQLite
 test_demo_apps: test_GRDBDemo
 test_traits: \
   test_traits_SQLCipherApp_LibraryWithoutTraits \
@@ -305,48 +303,6 @@ test_install_customSQLite: SQLiteCustom
 	  -configuration Release \
 	  clean build \
 	  $(XCPRETTY)
-
-test_install_GRDB_CocoaPods: test_install_GRDB_CocoaPods_framework test_install_GRDB_CocoaPods_static
-
-test_install_GRDB_CocoaPods_framework:
-ifdef POD
-	cd Tests/CocoaPods/GRDBiOS-framework && \
-	$(POD) install && \
-	$(XCODEBUILD) \
-	  -workspace iOS.xcworkspace \
-	  -scheme iOS \
-	  -configuration Release \
-	  -destination $(MAX_IOS_DESTINATION) \
-	  clean build \
-	  $(XCPRETTY)
-else
-	@echo CocoaPods must be installed for test_install_GRDB_CocoaPods
-	@exit 1
-endif
-
-test_install_GRDB_CocoaPods_static:
-ifdef POD
-	cd Tests/CocoaPods/GRDBiOS-static && \
-	$(POD) install && \
-	$(XCODEBUILD) \
-	  -workspace iOS.xcworkspace \
-	  -scheme iOS \
-	  -configuration Release \
-	  -destination $(MAX_IOS_DESTINATION) \
-	  clean build \
-	  $(XCPRETTY)
-else
-	@echo CocoaPods must be installed for test_install_GRDB_CocoaPods
-	@exit 1
-endif
-
-test_CocoaPodsLint_GRDB:
-ifdef POD
-	$(POD) lib lint GRDB.swift.podspec --allow-warnings
-else
-	@echo CocoaPods must be installed for test_CocoaPodsLint_GRDB
-	@exit 1
-endif
 
 test_GRDBDemo:
 	$(XCODEBUILD) \

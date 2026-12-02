@@ -154,6 +154,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
 - **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
+- **Breaking Change**: Drop CocoaPods support
 
 ## 7.12.1
 

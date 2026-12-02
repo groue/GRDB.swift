@@ -101,10 +101,6 @@ xcuserdata
 SQLiteCustom/GRDBCustomSQLite-USER.h
 SQLiteCustom/GRDBCustomSQLite-USER.xcconfig
 
-# CocoaPods test
-Pods
-Podfile.lock
-
 # SPM
 .build
 GRDB.xcworkspace/xcshareddata/swiftpm

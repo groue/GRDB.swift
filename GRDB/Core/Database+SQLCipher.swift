@@ -1,7 +1,5 @@
 #if SQLITE_HAS_CODEC
-#if GRDBCIPHER // CocoaPods (SQLCipher subspec)
-import SQLCipher
-#elseif SQLCipher
+#if SQLCipher
 import SQLCipher
 #else
 #error("No SQLCipher library configured")
