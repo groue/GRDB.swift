@@ -155,6 +155,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
 - **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
 - **Breaking Change**: Drop CocoaPods support
+- **Breaking Change**: `FetchableRecord.databaseDecodingUserInfo` and `EncodableRecord.databaseEncodingUserInfo` are now declared as `[CodingUserInfoKey: any Sendable]`, as `JSONDecoder.userInfo` and `JSONEncoder.userInfo` are.
 
 ## 7.12.1
 

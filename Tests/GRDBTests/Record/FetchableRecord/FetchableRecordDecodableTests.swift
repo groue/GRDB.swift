@@ -1377,7 +1377,7 @@ extension FetchableRecordDecodableTests {
             context = decoder.userInfo[testKeyRoot] as? String
         }
 
-        static var databaseDecodingUserInfo: [CodingUserInfoKey: Any] {
+        static var databaseDecodingUserInfo: [CodingUserInfoKey: any Sendable] {
             [
                 testKeyRoot: "GRDB root",
                 testKeyNested: "GRDB column or scope",
@@ -1685,7 +1685,7 @@ extension FetchableRecordDecodableTests {
 
         struct StructWithNestedType : PersistableRecord, FetchableRecord, Codable {
             static let databaseTableName = "t1"
-            static var databaseDecodingUserInfo: [CodingUserInfoKey: Any] {
+            static var databaseDecodingUserInfo: [CodingUserInfoKey: any Sendable] {
                 [CodingUserInfoKey.testKey: "correct"]
             }
             let nested: NestedStruct?

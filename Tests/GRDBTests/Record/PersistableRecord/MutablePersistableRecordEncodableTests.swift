@@ -746,7 +746,7 @@ extension MutablePersistableRecordEncodableTests {
             case nestedKeyed, nestedSingle, nestedUnkeyed, key, context
         }
         
-        static var databaseEncodingUserInfo: [CodingUserInfoKey: Any] {
+        static var databaseEncodingUserInfo: [CodingUserInfoKey: any Sendable] {
             [
                 testKeyRoot: "GRDB root",
                 testKeyNested: "GRDB nested",
@@ -908,7 +908,7 @@ extension MutablePersistableRecordEncodableTests {
 
         struct StructWithNestedType : PersistableRecord, FetchableRecord, Codable {
             static let databaseTableName = "t1"
-            static var databaseEncodingUserInfo: [CodingUserInfoKey: Any] {
+            static var databaseEncodingUserInfo: [CodingUserInfoKey: any Sendable] {
                 [CodingUserInfoKey.testKey: "correct"]
             }
             let nested: NestedStruct?

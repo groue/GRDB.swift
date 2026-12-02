@@ -2718,11 +2718,11 @@ The standard way to provide such context is the `userInfo` dictionary. Implement
 
 ```swift
 protocol FetchableRecord {
-    static var databaseDecodingUserInfo: [CodingUserInfoKey: Any] { get }
+    @preconcurrency static var databaseDecodingUserInfo: [CodingUserInfoKey: any Sendable] { get }
 }
 
 protocol EncodableRecord {
-    static var databaseEncodingUserInfo: [CodingUserInfoKey: Any] { get }
+    @preconcurrency static var databaseEncodingUserInfo: [CodingUserInfoKey: any Sendable] { get }
 }
 ```
 
@@ -2755,7 +2755,7 @@ let player = try decoder.decode(Player.self, from: jsonData)
 
 ```swift
 extension Player: FetchableRecord {
-    static var databaseDecodingUserInfo: [CodingUserInfoKey: Any] {
+    static var databaseDecodingUserInfo: [CodingUserInfoKey: any Sendable] {
         [decoderName: "database row"]
     }
 }
@@ -2764,7 +2764,7 @@ extension Player: FetchableRecord {
 let player = try Player.fetchOne(db, ...)
 ```
 
-> **Note**: make sure the `databaseDecodingUserInfo` and `databaseEncodingUserInfo` properties are explicitly declared as `[CodingUserInfoKey: Any]`. If they are not, the Swift compiler may silently miss the protocol requirement, resulting in sticky empty userInfo.
+> **Note**: make sure the `databaseDecodingUserInfo` and `databaseEncodingUserInfo` properties are explicitly declared as `[CodingUserInfoKey: any Sendable]`. If they are not, the Swift compiler may silently miss the protocol requirement, resulting in sticky empty userInfo.
 
 
 ### Tip: Derive Columns from Coding Keys
