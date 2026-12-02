@@ -164,7 +164,7 @@ let testBundle = Bundle(for: GRDBTestCase.self)
             try dbQueue.inDatabase { db in
                 XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM data")!, 1)
             }
-            try dbQueue.write { db in
+            try dbQueue.barrierWriteWithoutTransaction { db in
                 try db.changePassphrase("newSecret")
             }
             try dbQueue.inDatabase { db in
@@ -212,7 +212,7 @@ let testBundle = Bundle(for: GRDBTestCase.self)
             try dbQueue.inDatabase { db in
                 XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM data")!, 1)
             }
-            try dbQueue.write { db in
+            try dbQueue.barrierWriteWithoutTransaction { db in
                 try db.changePassphrase(finalPassphrase)
             }
             try dbQueue.inDatabase { db in
