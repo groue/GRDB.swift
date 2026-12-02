@@ -43,8 +43,6 @@ extension SQLSubquery {
     func columnCount(_ db: Database) throws -> Int {
         switch impl {
         case let .literal(sqlLiteral):
-            // Compile request. We can freely use the statement cache because we
-            // do not execute the statement or modify its arguments.
             let context = SQLGenerationContext(db)
             let sql = try sqlLiteral.sql(context)
             let statement = try db.cachedStatement(sql: sql)

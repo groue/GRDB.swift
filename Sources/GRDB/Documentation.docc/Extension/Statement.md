@@ -106,6 +106,10 @@ The variant ``Database/cachedStatement(literal:)`` supports [SQL Interpolation]:
 let statement = try db.cachedStatement(literal: "INSERT ...")
 ```
 
+A cached statement comes without argument values. Set its arguments each time you load it from the cache.
+
+A cached statement is distinct from any statement that is still in use (held by the application or by a cursor), even if it has the same SQL. For example, it is possible to iterate the results of a cached statement while executing the same SQL from another cached statement. A statement is reused by the cache only once it is no longer in use: load a statement from the cache when you need it, rather than storing it.
+
 Should a cached prepared statement throw an error, don't reuse it. Instead, reload one from the cache.
 
 ## Parsing Multiple Prepared Statements from a Single SQL String

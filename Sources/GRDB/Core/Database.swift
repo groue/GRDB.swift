@@ -300,13 +300,8 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// The cache for the available database schemas (main, temp, attached databases).
     var schemaCache = SchemaCache()
     
-    /// The cache for statements managed by GRDB. It is distinct from
-    /// `publicStatementCache` so that we do not mess with statement arguments
-    /// set by the user.
-    lazy var internalStatementCache = StatementCache(database: self)
-    
-    /// The cache for statements managed by the user.
-    lazy var publicStatementCache = StatementCache(database: self)
+    /// The cache for statements, used by both GRDB and the user.
+    lazy var statementCache = StatementCache(database: self)
     
     /// The database authorizer provides information about compiled
     /// database statements, and prevents the truncate optimization when
@@ -672,8 +667,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         
         // Finalize all cached statements since they would prevent
         // immediate connection closing.
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
         
         // https://www.sqlite.org/c3ref/close.html
         // > If the database connection is associated with unfinalized prepared
@@ -716,8 +710,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         
         // Finalize all cached statements since they would prevent
         // immediate connection closing.
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
         
         // https://www.sqlite.org/c3ref/close.html
         // > If sqlite3_close_v2() is called with unfinalized prepared
@@ -850,7 +843,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             // concurrent and we can pretend it occurred before or after
             // the PRAGMA.
             try ignoringInterruption {
-                try internalCachedStatement(sql: "PRAGMA query_only = 1").execute()
+                try cachedStatement(sql: "PRAGMA query_only = 1").execute()
             }
         }
         readOnlyDepth += 1
@@ -870,7 +863,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             // concurrent and we can pretend it occurred before or after
             // the PRAGMA.
             try ignoringInterruption {
-                try internalCachedStatement(sql: "PRAGMA query_only = 0").execute()
+                try cachedStatement(sql: "PRAGMA query_only = 0").execute()
             }
         }
     }
@@ -1526,6 +1519,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     ///   error thrown by `operations`.
     public func inTransaction(_ kind: TransactionKind? = nil, _ operations: () throws -> TransactionCompletion) throws {
         // Begin transaction
+        let kind = kind ?? defaultTransactionKind
         try beginTransaction(kind)
         
         // Support for `checkForAbortedTransaction()`.
@@ -1541,6 +1535,17 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         var firstError: Error?
         let needsRollback: Bool
         do {
+            // Another connection may have modified the database schema.
+            //
+            // Don't check in a DEFERRED transaction that may write:
+            // reading the schema version would start a read transaction,
+            // and the later upgrade to a write transaction could fail with
+            // SQLITE_BUSY, which can't be avoided with a busy timeout.
+            // See `beginTransaction(_:)`.
+            if kind != .deferred || isReadOnly {
+                try clearSchemaCacheIfNeeded()
+            }
+            
             let completion = try operations()
             switch completion {
             case .commit:
@@ -1746,9 +1751,15 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         // cannot be avoided with a busy timeout.
         //
         // See <https://github.com/groue/GRDB.swift/issues/1483>.
-        let kind = kind ?? (isReadOnly ? .deferred : .immediate)
+        let kind = kind ?? defaultTransactionKind
         try execute(sql: "BEGIN \(kind.rawValue) TRANSACTION")
         assert(sqlite3_get_autocommit(sqliteConnection) == 0)
+    }
+    
+    /// The transaction kind of ``beginTransaction(_:)`` when no kind
+    /// is provided.
+    private var defaultTransactionKind: TransactionKind {
+        isReadOnly ? .deferred : .immediate
     }
     
     /// Rolls back a database transaction.
@@ -1843,8 +1854,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
             sqlite3_db_release_memory(sqliteConnection)
         }
         schemaCache.clear()
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        statementCache.clear()
     }
     
     // MARK: - Erasing

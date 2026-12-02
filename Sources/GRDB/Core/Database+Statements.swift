@@ -144,14 +144,19 @@ extension Database {
     /// try statement.execute(arguments: ["Barbara"])
     /// ```
     ///
-    /// The returned statement may have already been used: it may or may not
-    /// contain values for its arguments, if any.
+    /// The returned statement has no argument values.
+    ///
+    /// The returned statement is distinct from any statement that is still
+    /// in use (held by the application or by a cursor), even if it has the
+    /// same SQL. For example, it is possible to iterate the results of a
+    /// cached statement while executing the same SQL from another cached
+    /// statement.
     ///
     /// - parameter sql: An SQL string.
     /// - returns: A prepared statement.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     public func cachedStatement(sql: String) throws -> Statement {
-        try publicStatementCache.statement(sql)
+        try statementCache.statement(sql)
     }
     
     /// Returns a prepared statement that can be reused.
@@ -187,6 +192,15 @@ extension Database {
     ///     """)
     /// ```
     ///
+    /// When the literal does not set any argument, the returned statement
+    /// has no argument values.
+    ///
+    /// The returned statement is distinct from any statement that is still
+    /// in use (held by the application or by a cursor), even if it has the
+    /// same SQL. For example, it is possible to iterate the results of a
+    /// cached statement while executing the same SQL from another cached
+    /// statement.
+    ///
     /// - parameter sqlLiteral: An ``SQL`` literal.
     /// - returns: A prepared statement.
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
@@ -198,11 +212,6 @@ extension Database {
             try statement.setArguments(arguments)
         }
         return statement
-    }
-    
-    /// Returns a cached statement that does not conflict with user's cached statements.
-    func internalCachedStatement(sql: String) throws -> Statement {
-        try internalStatementCache.statement(sql)
     }
     
     /// Returns a cursor of prepared statements.
@@ -479,8 +488,7 @@ extension Database {
         // https://www.sqlite.org/c3ref/reset.html
         //
         // So make sure we clear this statement from the cache.
-        internalStatementCache.remove(statement)
-        publicStatementCache.remove(statement)
+        statementCache.remove(statement)
         
         checkForAutocommitTransition()
         
@@ -556,8 +564,17 @@ extension Database {
     }
 }
 
-/// A thread-unsafe statement cache
-struct StatementCache {
+/// A thread-unsafe statement cache.
+///
+/// The cache holds one statement per SQL string. A cached statement is
+/// returned only if no one else holds a reference to it. Otherwise, the
+/// cache returns a new statement, which is not cached.
+///
+/// This class is a reference type so that `isKnownUniquelyReferenced` can
+/// check the cached statements in place. A value type would be copied when
+/// accessed through the lazy `Database.statementCache` property, and the
+/// copy would retain all statements.
+final class StatementCache {
     unowned let db: Database
     private var statements: [String: Statement] = [:]
     
@@ -565,9 +582,20 @@ struct StatementCache {
         self.db = database
     }
     
-    mutating func statement(_ sql: String) throws -> Statement {
-        if let statement = statements[sql] {
-            return statement
+    /// - precondition: this method is called on a valid dispatch queue.
+    func statement(_ sql: String) throws -> Statement {
+        if let index = statements.index(forKey: sql) {
+            // Check the statement in place: a local copy would add
+            // a reference.
+            if isKnownUniquelyReferenced(&statements.values[index]) {
+                let statement = statements.values[index]
+                statement.prepareForReuse()
+                return statement
+            }
+            
+            // The cached statement is in use: return a new statement,
+            // which is not cached.
+            return try db.makeStatement(sql: sql)
         }
         
         // http://www.sqlite.org/c3ref/c_prepare_persistent.html#sqlitepreparepersistent
@@ -581,15 +609,15 @@ struct StatementCache {
         return statement
     }
     
-    mutating func clear() {
+    func clear() {
         statements = [:]
     }
     
-    mutating func remove(_ statement: Statement) {
+    func remove(_ statement: Statement) {
         statements.removeFirst { $0.value === statement }
     }
     
-    mutating func removeAll(where shouldBeRemoved: (Statement) -> Bool) {
+    func removeAll(where shouldBeRemoved: (Statement) -> Bool) {
         statements = statements.filter { (_, statement) in !shouldBeRemoved(statement) }
     }
 }

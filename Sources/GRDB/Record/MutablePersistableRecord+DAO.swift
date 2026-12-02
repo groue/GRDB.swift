@@ -208,7 +208,7 @@ final class DAO<Record: MutablePersistableRecord> {
         let query = DeleteQuery(
             tableName: databaseTableName,
             conditionColumns: primaryKeyColumns)
-        let statement = try db.internalCachedStatement(sql: query.sql)
+        let statement = try db.cachedStatement(sql: query.sql)
         statement.setUncheckedArguments(StatementArguments(primaryKeyValues))
         return statement
     }
@@ -227,7 +227,7 @@ final class DAO<Record: MutablePersistableRecord> {
         let query = ExistsQuery(
             tableName: databaseTableName,
             conditionColumns: primaryKeyColumns)
-        let statement = try db.internalCachedStatement(sql: query.sql)
+        let statement = try db.cachedStatement(sql: query.sql)
         statement.setUncheckedArguments(StatementArguments(primaryKeyValues))
         return statement
     }
@@ -250,7 +250,7 @@ final class DAO<Record: MutablePersistableRecord> {
     throws -> Statement
     {
         if selection.isEmpty {
-            let statement = try db.internalCachedStatement(sql: sql)
+            let statement = try db.cachedStatement(sql: sql)
             // We have built valid arguments: don't check
             statement.setUncheckedArguments(arguments)
             return statement
@@ -268,7 +268,7 @@ final class DAO<Record: MutablePersistableRecord> {
                 .map { try $0.sqlSelection.qualified(with: alias).sql(context) }
                 .joined(separator: ", ")
             arguments += context.arguments
-            let statement = try db.internalCachedStatement(sql: sql)
+            let statement = try db.cachedStatement(sql: sql)
             statement.arguments = arguments
             return statement
         }

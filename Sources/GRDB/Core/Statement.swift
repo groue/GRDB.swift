@@ -467,6 +467,20 @@ public final class Statement {
         }
     }
     
+    /// Resets the statement, and clears its arguments, so that it is in the
+    /// same state as a newly prepared statement.
+    ///
+    /// - precondition: this method is called on a valid dispatch queue.
+    func prepareForReuse() {
+        // Ignore the result of sqlite3_reset, which might report the error
+        // of the last sqlite3_step(), if any. This should not prevent reuse.
+        // <https://www.sqlite.org/c3ref/reset.html>
+        sqlite3_reset(sqliteStatement)
+        clearBindings()
+        _arguments = StatementArguments()
+        argumentsAreValidAndBound = false
+    }
+    
     // MARK: Execution
     
     func reset() throws {

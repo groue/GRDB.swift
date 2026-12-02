@@ -508,12 +508,16 @@ class DatabaseTests : GRDBTestCase {
     func testImplicitTransactionManagement() throws {
         let dbQueue = try makeDatabaseQueue()
         
+        var lastBeginQuery: String? {
+            sqlQueries.last { $0.hasPrefix("BEGIN") }
+        }
+        
         try dbQueue.read { db in
-            XCTAssertEqual(lastSQLQuery, "BEGIN DEFERRED TRANSACTION")
+            XCTAssertEqual(lastBeginQuery, "BEGIN DEFERRED TRANSACTION")
         }
         
         try dbQueue.write { db in
-            XCTAssertEqual(lastSQLQuery, "BEGIN IMMEDIATE TRANSACTION")
+            XCTAssertEqual(lastBeginQuery, "BEGIN IMMEDIATE TRANSACTION")
         }
         
         try dbQueue.writeWithoutTransaction { db in
@@ -523,7 +527,7 @@ class DatabaseTests : GRDBTestCase {
             XCTAssertEqual(lastSQLQuery, "ROLLBACK TRANSACTION")
             
             try db.inSavepoint {
-                XCTAssertEqual(lastSQLQuery, "BEGIN IMMEDIATE TRANSACTION")
+                XCTAssertEqual(lastBeginQuery, "BEGIN IMMEDIATE TRANSACTION")
                 return .commit
             }
             XCTAssertEqual(lastSQLQuery, "COMMIT TRANSACTION")
@@ -535,7 +539,7 @@ class DatabaseTests : GRDBTestCase {
                 XCTAssertEqual(lastSQLQuery, "ROLLBACK TRANSACTION")
                 
                 try db.inSavepoint {
-                    XCTAssertEqual(lastSQLQuery, "BEGIN DEFERRED TRANSACTION")
+                    XCTAssertEqual(lastBeginQuery, "BEGIN DEFERRED TRANSACTION")
                     return .rollback
                 }
                 XCTAssertEqual(lastSQLQuery, "ROLLBACK TRANSACTION")
@@ -606,14 +610,23 @@ class DatabaseTests : GRDBTestCase {
                 try db.inSavepoint { .commit }
                 try db.inTransaction { .commit }
                 try db.inTransaction(.immediate) { .commit }
-                XCTAssertEqual(Set(sqlQueries), ["BEGIN IMMEDIATE TRANSACTION", "COMMIT TRANSACTION"])
+                XCTAssertEqual(Set(sqlQueries), [
+                    "BEGIN IMMEDIATE TRANSACTION",
+                    "PRAGMA schema_version",
+                    "SELECT * FROM sqlite_master LIMIT 0",
+                    "COMMIT TRANSACTION",
+                ])
             }
             
             try db.readOnly {
                 clearSQLQueries()
                 try db.inSavepoint { .commit }
                 try db.inTransaction { .commit }
-                XCTAssertEqual(Set(sqlQueries), ["BEGIN DEFERRED TRANSACTION", "COMMIT TRANSACTION"])
+                XCTAssertEqual(Set(sqlQueries), [
+                    "BEGIN DEFERRED TRANSACTION",
+                    "PRAGMA schema_version",
+                    "COMMIT TRANSACTION",
+                ])
                 do {
                     try db.inTransaction(.immediate) { .commit }
                     XCTFail("Expected error")

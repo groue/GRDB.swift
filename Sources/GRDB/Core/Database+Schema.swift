@@ -70,27 +70,35 @@ extension Database {
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/pragma.html#pragma_schema_version>
     public func schemaVersion() throws -> Int32 {
-        try Int32.fetchOne(internalCachedStatement(sql: "PRAGMA schema_version"))!
+        try Int32.fetchOne(cachedStatement(sql: "PRAGMA schema_version"))!
     }
     
     /// Clears the database schema cache.
     ///
-    /// If the database schema is modified by another SQLite connection to the
-    /// same database file, your application may need to call this method in
-    /// order to avoid undesired consequences.
+    /// GRDB caches information about the database schema, such as the
+    /// columns of tables. When another SQLite connection to the same
+    /// database file modifies the schema, this information becomes
+    /// outdated.
+    ///
+    /// GRDB clears this cache when it detects a schema change at the
+    /// beginning of a transaction opened by a database access method
+    /// such as `read` or `write`, by ``inTransaction(_:_:)``, or by
+    /// ``inSavepoint(_:)``. It does not check in `DEFERRED` transactions
+    /// that can write.
+    ///
+    /// Call this method when another connection may have modified the
+    /// schema since the last check, for example in
+    /// `writeWithoutTransaction`.
     public func clearSchemaCache() {
-        // TODO: can't we automatically clear the cache for writer connection,
-        // just as we do for DatabasePool reader connections?
-        
         SchedulingWatchdog.preconditionValidQueue(self)
         schemaCache.clear()
         
-        // We also clear statement cache despite the automatic statement
-        // recompilation (see https://www.sqlite.org/c3ref/prepare.html)
-        // because the automatic statement recompilation only happens a
-        // limited number of times (`SQLITE_MAX_SCHEMA_RETRY`).
-        internalStatementCache.clear()
-        publicStatementCache.clear()
+        // We also clear the statement cache. SQLite automatically
+        // recompiles statements after a schema change (see
+        // https://www.sqlite.org/c3ref/prepare.html), but the recompilation
+        // does not update the statement information gathered by
+        // `StatementAuthorizer` at compilation time.
+        statementCache.clear()
     }
     
     /// Clears the database schema cache if the database schema has changed
@@ -102,8 +110,24 @@ extension Database {
         // <https://sqlite.org/fileformat2.html#database_header>
         let schemaVersion = try self.schemaVersion()
         if lastSchemaVersion != schemaVersion {
-            lastSchemaVersion = schemaVersion
+            // The schema has changed.
+            //
+            // When we compile a database statement in this new schema,
+            // SQLite might compile it against the previous schema. It's
+            // generally not a problem, because SQLite will detect the
+            // mismatch from `sqlite3_step`, and recompile it.
+            //
+            // However, the statement metadata recorded by
+            // `StatementAuthorizer` from the initial compilation might be
+            // wrong, with potential bad consequences on database
+            // observation.
+            //
+            // Executing a statement that reads `sqlite_master` makes
+            // SQLite reload its schema. This is the observed SQLite
+            // behavior, not a documented guarantee.
+            try execute(sql: "SELECT * FROM sqlite_master LIMIT 0")
             clearSchemaCache()
+            lastSchemaVersion = schemaVersion
         }
     }
     
