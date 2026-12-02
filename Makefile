@@ -8,7 +8,7 @@
 # make distclean - Restore repository to a pristine state
 
 default: test
-smokeTest: test_framework_GRDBiOS_maxTarget test_framework_GRDBiOS_minTarget test_framework_SQLCipher4Encrypted test_framework_GRDBCustomSQLiteiOS_maxTarget test_SPM
+smokeTest: test_framework_GRDBiOS_maxTarget test_framework_GRDBiOS_minTarget test_SPM_SQLCipherEncrypted test_framework_GRDBCustomSQLiteiOS_maxTarget test_SPM
 
 # =====
 # Tools
@@ -71,17 +71,23 @@ endif
 # =====
 # Tests
 
-test: test_framework test_archive test_install test_demo_apps
+test: test_framework test_archive test_install test_traits test_demo_apps
 
 test_framework: test_framework_darwin
-test_framework_darwin: test_framework_GRDB test_framework_GRDBCustom test_framework_SQLCipher test_SPM
+test_framework_darwin: test_framework_GRDB test_framework_GRDBCustom test_SPM test_SPM_SQLCipher
 test_framework_GRDB: test_framework_GRDBOSX test_framework_GRDBiOS test_framework_GRDBtvOS
 test_framework_GRDBCustom: test_framework_GRDBCustomSQLiteOSX test_framework_GRDBCustomSQLiteiOS
-test_framework_SQLCipher: test_framework_SQLCipher4 test_framework_SQLCipher4Encrypted
+test_SPM_SQLCipher: test_SPM_SQLCipherUnencrypted test_SPM_SQLCipherEncrypted
 test_archive: test_universal_xcframework
 test_install: test_install_manual test_install_SPM test_install_customSQLite test_install_GRDB_CocoaPods
 test_CocoaPodsLint: test_CocoaPodsLint_GRDB
 test_demo_apps: test_GRDBDemo
+test_traits: \
+  test_traits_SQLCipherApp_LibraryWithoutTraits \
+  test_traits_SQLCipherProject_LibraryWithoutTraits \
+  test_traits_DefaultApp_LibraryWithSQLCipher \
+  test_traits_SQLCipherApp_LibraryWithSQLCipher \
+  test_traits_SystemSQLiteApp_LibraryWithSQLCipher
 
 test_framework_GRDBOSX:
 	$(XCODEBUILD) \
@@ -159,34 +165,6 @@ test_framework_GRDBCustomSQLiteiOS_minTarget: SQLiteCustom
 	  $(TEST_ACTIONS) \
 	  $(XCPRETTY)
 
-test_framework_SQLCipher4:
-ifdef POD
-	cd Tests/CocoaPods/SQLCipher4 && \
-	$(POD) install && \
-	$(XCODEBUILD) \
-	  -workspace GRDBTests.xcworkspace \
-	  -scheme GRDBTests \
-	  build-for-testing test-without-building \
-	  $(XCPRETTY)
-else
-	@echo CocoaPods must be installed for test_framework_SQLCipher4
-	@exit 1
-endif
-
-test_framework_SQLCipher4Encrypted:
-ifdef POD
-	cd Tests/CocoaPods/SQLCipher4 && \
-	$(POD) install && \
-	$(XCODEBUILD) \
-	  -workspace GRDBTests.xcworkspace \
-	  -scheme GRDBEncryptedTests \
-	  build-for-testing test-without-building \
-	  $(XCPRETTY)
-else
-	@echo CocoaPods must be installed for test_framework_SQLCipher4Encrypted
-	@exit 1
-endif
-
 test_SPM:
 	# Add sanitizers when available: https://twitter.com/simjp/status/929140877540278272
 	rm -rf Tests/products
@@ -194,6 +172,27 @@ test_SPM:
 	$(SWIFT) build
 	$(SWIFT) build -c release
 	set -o pipefail && $(SWIFT) test --parallel
+
+test_SPM_SQLCipherUnencrypted:
+	set -o pipefail && $(SWIFT) test --parallel --traits SQLCipher
+
+test_SPM_SQLCipherEncrypted:
+	set -o pipefail && $(SWIFT) test --parallel --traits SQLCipher -Xswiftc -DGRDBCIPHER_USE_ENCRYPTION
+
+test_traits_SQLCipherApp_LibraryWithoutTraits:
+	SWIFT=$(SWIFT) Tests/Traits/test_sqlcipher_linkage.sh package Tests/Traits/SQLCipherApp_LibraryWithoutTraits SQLCipherApp_LibraryWithoutTraits
+
+test_traits_SQLCipherProject_LibraryWithoutTraits:
+	Tests/Traits/test_sqlcipher_linkage.sh project Tests/Traits/SQLCipherProject_LibraryWithoutTraits App
+
+test_traits_DefaultApp_LibraryWithSQLCipher:
+	SWIFT=$(SWIFT) Tests/Traits/test_sqlcipher_linkage.sh package Tests/Traits/DefaultApp_LibraryWithSQLCipher DefaultApp_LibraryWithSQLCipher
+
+test_traits_SQLCipherApp_LibraryWithSQLCipher:
+	SWIFT=$(SWIFT) Tests/Traits/test_sqlcipher_linkage.sh package Tests/Traits/SQLCipherApp_LibraryWithSQLCipher SQLCipherApp_LibraryWithSQLCipher
+
+test_traits_SystemSQLiteApp_LibraryWithSQLCipher:
+	SWIFT=$(SWIFT) Tests/Traits/test_sqlcipher_linkage.sh package Tests/Traits/SystemSQLiteApp_LibraryWithSQLCipher SystemSQLiteApp_LibraryWithSQLCipher
 
 test_universal_xcframework:
 	rm -rf Tests/products
@@ -422,6 +421,7 @@ distclean:
 clean:
 	$(SWIFT) package reset
 	cd Tests/SPM && $(SWIFT) package reset
+	rm -rf Tests/Traits/*/.build
 	rm -rf $(DOCS_PATH)
 	find . -name Package.resolved | xargs rm -f
 

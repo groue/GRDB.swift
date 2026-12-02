@@ -5,10 +5,14 @@ import SQLCipher
 #elseif GRDBFRAMEWORK // GRDB.xcodeproj or CocoaPods (standard subspec)
 import SQLite3
 #elseif GRDBCUSTOMSQLITE // GRDBCustom Framework
-#elseif SQLCipher
-import SQLCipher
-#else // Default SPM trait must be the default. It impossible to detect from Xcode.
-import GRDBSQLite
+#else // SPM
+    #if SQLCipher // Takes precedence over SystemSQLite
+    import SQLCipher
+    #elseif SystemSQLite
+    import GRDBSQLite
+    #else
+    #error("Enable a GRDB trait that provides SQLite.")
+    #endif
 #endif
 
 /// A database connection that allows concurrent accesses to unchanging

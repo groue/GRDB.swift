@@ -1,6 +1,21 @@
+// Import C SQLite functions
+#if GRDBCIPHER // CocoaPods (SQLCipher subspec)
+import SQLCipher
+#elseif GRDBFRAMEWORK // GRDB.xcodeproj or CocoaPods (standard subspec)
+import SQLite3
+#elseif GRDBCUSTOMSQLITE // GRDBCustom Framework
+#else // SPM
+    #if SQLCipher // Takes precedence over SystemSQLite
+    import SQLCipher
+    #elseif SystemSQLite
+    import GRDBSQLite
+    #else
+    #error("Enable a GRDB trait that provides SQLite.")
+    #endif
+#endif
+
 import XCTest
 import GRDB
-import SQLite3
 
 private class EverythingObserver: TransactionObserver {
     var changedTables = Set<String>()

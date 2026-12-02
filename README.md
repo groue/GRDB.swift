@@ -1615,14 +1615,16 @@ try Int.fetchOne(db, request) // Int?
 
 **If not all SQLite APIs are exposed in GRDB, you can still use the [SQLite C Interface](https://www.sqlite.org/c3ref/intro.html) and call [SQLite C functions](https://www.sqlite.org/c3ref/funclist.html).**
 
-To access the C SQLite functions from SQLCipher or the system SQLite, you need to perform an extra import:
+To access the C SQLite functions, import the module of the SQLite library that GRDB uses: `SQLite3` for the system SQLite, or `SQLCipher` when GRDB uses [SQLCipher](#encryption):
 
 ```swift
-import SQLite3   // System SQLite
-import SQLCipher // SQLCipher
+import SQLite3      // System SQLite
+// import SQLCipher // SQLCipher
 
 let sqliteVersion = String(cString: sqlite3_libversion())
 ```
+
+When GRDB uses SQLCipher, import `SQLCipher` only. Importing `SQLite3`, or `GRDBSQLite` (the GRDB module that wraps the system SQLite), can link the system SQLite next to SQLCipher, which will create undefined behavior and should be avoided.
 
 Raw pointers to database connections and statements are available through the `Database.sqliteConnection` and `Statement.sqliteStatement` properties:
 
@@ -4582,9 +4584,26 @@ try Player.customRequest().fetchAll(db) // [Player]
 Encryption
 ==========
 
-**GRDB can encrypt your database with [SQLCipher](http://sqlcipher.net) v4.5+.**
+**GRDB can encrypt your database with [SQLCipher](https://www.zetetic.net/sqlcipher/) v4.5+.**
 
-To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), you must fork GRDB, and modify `Package.swift`. Instructions are in the file itself, in comments that contain "GRDB+SQLCipher".
+To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), enable the `SQLCipher` trait of the GRDB package. It takes precedence over the `SystemSQLite` trait, which is enabled by default, and possibly by other packages of your project.
+
+In the Package Dependencies of an Xcode project, select the GRDB package and check `SQLCipher`.
+
+In a `Package.swift` file, list `SQLCipher` in the traits of the GRDB dependency:
+
+```swift
+dependencies: [
+    .package(
+        url: "https://github.com/groue/GRDB.swift.git",
+        from: "8.0.0",
+        traits: ["SQLCipher"])
+]
+```
+
+If another package of your project enables the `SQLCipher` trait, and the Swift Package Manager fails to resolve dependencies with the error "exhausted attempts to resolve the dependencies graph", add the [SQLCipher.swift](https://github.com/sqlcipher/SQLCipher.swift) package to the dependencies of your project, without linking any of its products to your targets.
+
+> **Note**: [**:fire: EXPERIMENTAL**](#what-are-experimental-features) The `SQLCipher` trait is experimental, because future versions of Swift or Xcode might link the system SQLite next to SQLCipher, which would create undefined behavior.
 
 To use SQLCipher with [CocoaPods](http://cocoapods.org/), specify in your `Podfile`:
 
