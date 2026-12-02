@@ -96,26 +96,15 @@ let package = Package(
         .testTarget(
             name: "GRDBTests",
             dependencies: ["GRDB"],
-            path: "Tests",
             exclude: [
-                "Crash",
-                "CustomSQLite",
-                "GRDBManualInstall",
-                "GRDBXCFramework",
-                "GRDBTests/Core/DatabasePool/getThreadsCount.c",
-                "Info.plist",
-                "Performance",
-                "SPM",
-                "Swift6Migration",
-                "Traits",
-                "generatePerformanceReport.rb",
-                "parsePerformanceTests.rb",
+                // Only used by the Xcode test target (see the bridging header)
+                "Core/DatabasePool/getThreadsCount.c",
             ],
             resources: [
-                .copy("GRDBTests/Betty.jpeg"),
-                .copy("GRDBTests/Private/InflectionsTests.json"),
-                .copy("GRDBTests/ValueObservation/Issue1383.sqlite"),
-                .copy("GRDBTests/GRDBCipher/db.SQLCipher3"),
+                .copy("Betty.jpeg"),
+                .copy("Private/InflectionsTests.json"),
+                .copy("ValueObservation/Issue1383.sqlite"),
+                .copy("GRDBCipher/db.SQLCipher3"),
             ],
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
