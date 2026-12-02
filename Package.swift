@@ -102,6 +102,7 @@ let package = Package(
                 "Crash",
                 "CustomSQLite",
                 "GRDBManualInstall",
+                "GRDBXCFramework",
                 "GRDBTests/Core/DatabasePool/getThreadsCount.c",
                 "Info.plist",
                 "Performance",

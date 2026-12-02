@@ -77,7 +77,7 @@ test_framework_darwin: test_framework_GRDB test_framework_GRDBCustom test_SPM te
 test_framework_GRDB: test_framework_GRDBOSX test_framework_GRDBiOS test_framework_GRDBtvOS
 test_framework_GRDBCustom: test_framework_GRDBCustomSQLiteOSX test_framework_GRDBCustomSQLiteiOS
 test_SPM_SQLCipher: test_SPM_SQLCipherUnencrypted test_SPM_SQLCipherEncrypted
-test_archive: test_universal_xcframework
+test_archive: universal_xcframework test_universal_xcframework
 test_install: test_install_manual test_install_SPM test_install_customSQLite
 test_demo_apps: test_GRDBDemo
 test_traits: \
@@ -192,9 +192,15 @@ test_traits_SQLCipherApp_LibraryWithSQLCipher:
 test_traits_SystemSQLiteApp_LibraryWithSQLCipher:
 	SWIFT=$(SWIFT) Tests/Traits/test_sqlcipher_linkage.sh package Tests/Traits/SystemSQLiteApp_LibraryWithSQLCipher SystemSQLiteApp_LibraryWithSQLCipher
 
-test_universal_xcframework:
-	rm -rf Tests/products
-	mkdir Tests/products
+# Build the universal framework from scratch
+universal_xcframework:
+	rm -rf Tests/products/GRDB.xcframework
+	$(MAKE) Tests/products/GRDB.xcframework
+
+# Build the universal framework if it is not built yet
+Tests/products/GRDB.xcframework:
+	rm -rf Tests/products/GRDB-*.xcarchive
+	mkdir -p Tests/products
 	$(XCODEBUILD) archive \
 	  -project GRDB.xcodeproj \
 	  -scheme GRDB \
@@ -237,6 +243,28 @@ test_universal_xcframework:
       -archive '$(PWD)/Tests/products/GRDB-macOS.xcarchive' -framework GRDB.framework \
       -archive '$(PWD)/Tests/products/GRDB-Mac_Catalyst.xcarchive' -framework GRDB.framework \
       -output '$(PWD)/Tests/products/GRDB.xcframework'
+
+# Check that an application can use the universal framework: run on
+# macOS, typecheck on other platforms. The minimum OS versions match
+# Support/GRDBDeploymentTarget.xcconfig.
+test_universal_xcframework: Tests/products/GRDB.xcframework
+	$(XCRUN) --sdk macosx swiftc Tests/GRDBXCFramework/main.swift \
+	  -F '$(PWD)/Tests/products/GRDB.xcframework/macos-arm64_x86_64' \
+	  -Xlinker -rpath -Xlinker '$(PWD)/Tests/products/GRDB.xcframework/macos-arm64_x86_64' \
+	  -o '$(PWD)/Tests/products/GRDBXCFramework'
+# Run the program built above:
+	'$(PWD)/Tests/products/GRDBXCFramework'
+	$(XCRUN) --sdk iphoneos swiftc -typecheck Tests/GRDBXCFramework/main.swift \
+	  -target arm64-apple-ios15.0 \
+	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64'
+	$(XCRUN) --sdk iphonesimulator swiftc -typecheck Tests/GRDBXCFramework/main.swift \
+	  -target arm64-apple-ios15.0-simulator \
+	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64_x86_64-simulator'
+	$(XCRUN) --sdk macosx swiftc -typecheck Tests/GRDBXCFramework/main.swift \
+	  -target arm64-apple-ios15.0-macabi \
+	  -Fsystem "$$($(XCRUN) --sdk macosx --show-sdk-path)/System/iOSSupport/System/Library/Frameworks" \
+	  -I "$$($(XCRUN) --sdk macosx --show-sdk-path)/System/iOSSupport/usr/lib/swift" \
+	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64_x86_64-maccatalyst'
 
 test_install_manual:
 	$(XCODEBUILD) \
@@ -381,4 +409,4 @@ clean:
 	rm -rf $(DOCS_PATH)
 	find . -name Package.resolved | xargs rm -f
 
-.PHONY: distclean clean doc test smokeTest SQLiteCustom
+.PHONY: distclean clean doc test smokeTest SQLiteCustom universal_xcframework test_universal_xcframework
