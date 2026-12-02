@@ -1,7 +1,5 @@
 // Import C SQLite functions
-#if GRDBCIPHER // CocoaPods (SQLCipher subspec)
-import SQLCipher
-#elseif GRDBFRAMEWORK // GRDB.xcodeproj or CocoaPods (standard subspec)
+#if GRDBFRAMEWORK // GRDB.xcodeproj
 import SQLite3
 #elseif GRDBCUSTOMSQLITE // GRDBCustom Framework
 #else // SPM
