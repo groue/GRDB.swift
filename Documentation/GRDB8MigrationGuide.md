@@ -7,6 +7,7 @@ Migrating From GRDB 7 to GRDB 8
 - [New requirements](#new-requirements)
 - [CocoaPods is no Longer Supported](#cocoapods-is-no-longer-supported)
 - [SQLCipher](#sqlcipher)
+- [Cached Statements](#cached-statements)
 - [JSON User Info](#json-user-info)
 
 ## Preparing the Migration to GRDB 8
@@ -36,11 +37,29 @@ To use GRDB with SQLCipher, enable the `SQLCipher` trait of the GRDB package. Th
 
 When GRDB uses SQLCipher, access SQLite C functions with `import SQLCipher` only. Importing `SQLite3` or `GRDBSQLite` can link the system SQLite next to SQLCipher, which creates undefined behavior.
 
+## Cached Statements
+
+The statements returned by `Database.cachedStatement(sql:)` and `Database.cachedStatement(literal:)` no longer preserve their arguments between two calls. You must set the arguments of a cached statement each time you load it from the cache:
+
+```swift
+// GRDB 7: relies on the arguments set by the first call.
+try db.cachedStatement(sql: "INSERT INTO player (name) VALUES (?)")
+    .setArguments(["Arthur"])
+try db.cachedStatement(sql: "INSERT INTO player (name) VALUES (?)")
+    .execute()
+
+// GRDB 8: set arguments each time.
+try db.cachedStatement(sql: "INSERT INTO player (name) VALUES (?)")
+    .execute(arguments: ["Arthur"])
+```
+
+Two calls with the same SQL no longer return the same statement when the first one is still in use (held by the application or by a cursor). This allows nested iterations of the same cached SQL.
+
 ## JSON User Info
 
 The `databaseDecodingUserInfo` and `databaseEncodingUserInfo` properties of record types are now declared as `[CodingUserInfoKey: any Sendable]`, like `JSONDecoder.userInfo` and `JSONEncoder.userInfo`.
 
-**Update the declarations of these properties in your record types.** In the Swift 6 language mode, a property declared as `[CodingUserInfoKey: Any]` no longer matches the protocol requirement, and is ignored by GRDB. The compiler does not emit any diagnostic.
+Update the declarations of these properties in your record types, as below. In the Swift 6 language mode, a property declared as `[CodingUserInfoKey: Any]` no longer matches the protocol requirement, and is ignored by GRDB. The compiler does not emit any diagnostic.
 
 ```swift
 // GRDB 7
