@@ -115,6 +115,8 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
+            "SELECT * FROM sqlite_master LIMIT 0",
             "INSERT INTO items (name) VALUES ('item2')",
             "COMMIT TRANSACTION",
             "INSERT INTO items (name) VALUES ('item3')"
@@ -144,6 +146,8 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
+            "SELECT * FROM sqlite_master LIMIT 0",
             "INSERT INTO items (name) VALUES ('item2')",
             "ROLLBACK TRANSACTION",
             "INSERT INTO items (name) VALUES ('item3')"
@@ -180,6 +184,8 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
+            "SELECT * FROM sqlite_master LIMIT 0",
             "INSERT INTO items (name) VALUES ('item2')",
             "SAVEPOINT grdb",
             "INSERT INTO items (name) VALUES ('item3')",
@@ -217,6 +223,7 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
             "INSERT INTO items (name) VALUES ('item2')",
             "SAVEPOINT grdb",
             "INSERT INTO items (name) VALUES ('item3')",
@@ -254,6 +261,7 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
             "INSERT INTO items (name) VALUES ('item2')",
             "SAVEPOINT grdb",
             "INSERT INTO items (name) VALUES ('item3')",
@@ -292,6 +300,7 @@ class DatabaseSavepointTests: GRDBTestCase {
         XCTAssertEqual(sqlQueries, [
             "INSERT INTO items (name) VALUES ('item1')",
             "BEGIN IMMEDIATE TRANSACTION",
+            "PRAGMA schema_version",
             "INSERT INTO items (name) VALUES ('item2')",
             "SAVEPOINT grdb",
             "INSERT INTO items (name) VALUES ('item3')",

@@ -342,9 +342,10 @@ extension DatabasePool: DatabaseReader {
         }
         return try readerPool.get { reader in
             try reader.sync { db in
+                // clearSchemaCacheIfNeeded() is called by the transaction
+                // started by `isolated`.
                 try db.isolated {
-                    try db.clearSchemaCacheIfNeeded()
-                    return try value(db)
+                    try value(db)
                 }
             }
         }

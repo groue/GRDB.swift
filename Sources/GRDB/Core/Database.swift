@@ -1526,6 +1526,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     ///   error thrown by `operations`.
     public func inTransaction(_ kind: TransactionKind? = nil, _ operations: () throws -> TransactionCompletion) throws {
         // Begin transaction
+        let kind = kind ?? defaultTransactionKind
         try beginTransaction(kind)
         
         // Support for `checkForAbortedTransaction()`.
@@ -1541,6 +1542,17 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         var firstError: Error?
         let needsRollback: Bool
         do {
+            // Another connection may have modified the database schema.
+            //
+            // Don't check in a DEFERRED transaction that may write:
+            // reading the schema version would start a read transaction,
+            // and the later upgrade to a write transaction could fail with
+            // SQLITE_BUSY, which can't be avoided with a busy timeout.
+            // See `beginTransaction(_:)`.
+            if kind != .deferred || isReadOnly {
+                try clearSchemaCacheIfNeeded()
+            }
+            
             let completion = try operations()
             switch completion {
             case .commit:
@@ -1746,9 +1758,15 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         // cannot be avoided with a busy timeout.
         //
         // See <https://github.com/groue/GRDB.swift/issues/1483>.
-        let kind = kind ?? (isReadOnly ? .deferred : .immediate)
+        let kind = kind ?? defaultTransactionKind
         try execute(sql: "BEGIN \(kind.rawValue) TRANSACTION")
         assert(sqlite3_get_autocommit(sqliteConnection) == 0)
+    }
+    
+    /// The transaction kind of ``beginTransaction(_:)`` when no kind
+    /// is provided.
+    private var defaultTransactionKind: TransactionKind {
+        isReadOnly ? .deferred : .immediate
     }
     
     /// Rolls back a database transaction.

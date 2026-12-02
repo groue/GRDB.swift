@@ -264,6 +264,7 @@ extension DatabaseQueue: DatabaseReader {
                 // See <https://github.com/groue/GRDB.swift/pull/1213>.
                 try db.beginReadOnly()
                 try db.beginTransaction(.deferred)
+                try db.clearSchemaCacheIfNeeded()
                 value(.success(db))
             } catch {
                 value(.failure(error))
@@ -317,6 +318,7 @@ extension DatabaseQueue: DatabaseReader {
                 // See <https://github.com/groue/GRDB.swift/pull/1213>.
                 try db.beginReadOnly()
                 try db.beginTransaction(.deferred)
+                try db.clearSchemaCacheIfNeeded()
                 value(.success(db))
             } catch {
                 value(.failure(error))
