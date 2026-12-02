@@ -146,6 +146,8 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 
 ## Unreleased
 
+[Migrating From GRDB 7 to GRDB 8](Documentation/GRDB8MigrationGuide.md) describes how to bump the GRDB version in your application.
+
 - **New**: Xcode 27 compatibility
 - **New**: Bump custom SQLite build to version 3.54.1
 - **New**: SQLCipher package trait by [@GeorgeElsham](https://github.com/GeorgeElsham) and [@groue](https://github.com/groue) in [#1902](https://github.com/groue/GRDB.swift/pull/1902)
