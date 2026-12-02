@@ -358,40 +358,6 @@ GRDB offers two libraries, `GRDB` and `GRDB-dynamic`. Pick only one. When in dou
 > **Note**: Linux support is provided by contributors. It is not automatically tested, and not officially maintained. If you notice a build or runtime failure on Linux, please open a pull request with the necessary fix, thank you!
 
 
-## CocoaPods
-
-[CocoaPods](http://cocoapods.org/) is a dependency manager for Xcode projects. To use GRDB with CocoaPods (version 1.2 or higher), specify in your `Podfile`:
-
-```ruby
-pod 'GRDB.swift'
-```
-
-GRDB can be installed as a framework, or a static library.
-
-**Important Note for CocoaPods installation**
-
-Due to an [issue](https://github.com/CocoaPods/CocoaPods/issues/11839) in CocoaPods, it is currently not possible to deploy new versions of GRDB to CocoaPods. The last version available on CocoaPods is 6.24.1. To install later versions of GRDB using CocoaPods, use one of the following workarounds:
-
-- Depend on the `GRDB7` branch. This is more or less equivalent to what `pod 'GRDB.swift', '~> 7.0'` would normally do, if CocoaPods allowed new GRDB versions to be published:
-
-    ```ruby
-    # Can't use semantic versioning due to https://github.com/CocoaPods/CocoaPods/issues/11839
-    pod 'GRDB.swift', git: 'https://github.com/groue/GRDB.swift.git', branch: 'GRDB7'
-    ```
-
-- Depend on a specific version explicitly (Replace the tag with the version you want to use):
-
-    ```ruby
-    # Can't use semantic versioning due to https://github.com/CocoaPods/CocoaPods/issues/11839
-    # Replace the tag with the tag that you want to use.
-    pod 'GRDB.swift', git: 'https://github.com/groue/GRDB.swift.git', tag: 'v6.29.0' 
-    ```
-
-## Carthage
-
-[Carthage](https://github.com/Carthage/Carthage) is **unsupported**. For some context about this decision, see [#433](https://github.com/groue/GRDB.swift/issues/433).
-
-
 ## Manually
 
 1. [Download](https://github.com/groue/GRDB.swift/releases) a copy of GRDB, or clone its repository and make sure you checkout the latest tagged version.
@@ -4604,15 +4570,6 @@ dependencies: [
 If another package of your project enables the `SQLCipher` trait, and the Swift Package Manager fails to resolve dependencies with the error "exhausted attempts to resolve the dependencies graph", add the [SQLCipher.swift](https://github.com/sqlcipher/SQLCipher.swift) package to the dependencies of your project, without linking any of its products to your targets.
 
 > **Note**: [**:fire: EXPERIMENTAL**](#what-are-experimental-features) The `SQLCipher` trait is experimental, because future versions of Swift or Xcode might link the system SQLite next to SQLCipher, which would create undefined behavior.
-
-To use SQLCipher with [CocoaPods](http://cocoapods.org/), specify in your `Podfile`:
-
-```ruby
-pod 'GRDB.swift/SQLCipher'
-pod 'SQLCipher', '~> 4.5'
-```
-
-Make sure you remove any existing `pod 'GRDB.swift'` from your Podfile. `GRDB.swift/SQLCipher` must be the only active GRDB pod in your whole project, or you will face linker or runtime errors, due to the conflicts between SQLCipher and the system SQLite.
 
 - [Creating or Opening an Encrypted Database](#creating-or-opening-an-encrypted-database)
 - [Changing the Passphrase of an Encrypted Database](#changing-the-passphrase-of-an-encrypted-database)
