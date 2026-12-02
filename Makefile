@@ -41,6 +41,7 @@ endif
 # =====
 # Configuration
 
+UNIVERSAL_XCFRAMEWORK_PATH = build/universal_xcframework
 DOCS_PATH = Documentation/Reference
 
 TEST_ACTIONS = clean build build-for-testing test-without-building
@@ -165,7 +166,6 @@ test_framework_GRDBCustomSQLiteiOS_minTarget: SQLiteCustom
 
 test_SPM:
 	# Add sanitizers when available: https://twitter.com/simjp/status/929140877540278272
-	rm -rf Tests/products
 	$(SWIFT) package clean
 	$(SWIFT) build
 	$(SWIFT) build -c release
@@ -194,20 +194,20 @@ test_traits_SystemSQLiteApp_LibraryWithSQLCipher:
 
 # Build the universal framework from scratch
 universal_xcframework:
-	rm -rf Tests/products/GRDB.xcframework
-	$(MAKE) Tests/products/GRDB.xcframework
+	rm -rf $(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework
+	$(MAKE) $(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework
 
 # Build the universal framework if it is not built yet
-Tests/products/GRDB.xcframework:
-	rm -rf Tests/products/GRDB-*.xcarchive
-	mkdir -p Tests/products
+$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework:
+	rm -rf $(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-*.xcarchive
+	mkdir -p $(UNIVERSAL_XCFRAMEWORK_PATH)
 	$(XCODEBUILD) archive \
 	  -project GRDB.xcodeproj \
 	  -scheme GRDB \
 	  -destination "generic/platform=iOS" \
 	  OTHER_SWIFT_FLAGS=$(OTHER_SWIFT_FLAGS) \
 	  GCC_PREPROCESSOR_DEFINITIONS=$(GCC_PREPROCESSOR_DEFINITIONS) \
-	  -archivePath "$(PWD)/Tests/products/GRDB-iOS.xcarchive" \
+	  -archivePath "$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-iOS.xcarchive" \
 	  SKIP_INSTALL=NO \
 	  BUILD_LIBRARY_FOR_DISTRIBUTION=YES
 	$(XCODEBUILD) archive \
@@ -216,7 +216,7 @@ Tests/products/GRDB.xcframework:
 	  -destination "generic/platform=iOS Simulator" \
 	  OTHER_SWIFT_FLAGS=$(OTHER_SWIFT_FLAGS) \
 	  GCC_PREPROCESSOR_DEFINITIONS=$(GCC_PREPROCESSOR_DEFINITIONS) \
-	  -archivePath "$(PWD)/Tests/products/GRDB-iOS_Simulator.xcarchive" \
+	  -archivePath "$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-iOS_Simulator.xcarchive" \
 	  SKIP_INSTALL=NO \
 	  BUILD_LIBRARY_FOR_DISTRIBUTION=YES
 	$(XCODEBUILD) archive \
@@ -225,7 +225,7 @@ Tests/products/GRDB.xcframework:
 	  -destination "generic/platform=macOS" \
 	  OTHER_SWIFT_FLAGS=$(OTHER_SWIFT_FLAGS) \
 	  GCC_PREPROCESSOR_DEFINITIONS=$(GCC_PREPROCESSOR_DEFINITIONS) \
-	  -archivePath "$(PWD)/Tests/products/GRDB-macOS.xcarchive" \
+	  -archivePath "$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-macOS.xcarchive" \
 	  SKIP_INSTALL=NO \
 	  BUILD_LIBRARY_FOR_DISTRIBUTION=YES
 	$(XCODEBUILD) archive \
@@ -234,37 +234,37 @@ Tests/products/GRDB.xcframework:
 	  -destination "generic/platform=macOS,variant=Mac Catalyst" \
 	  OTHER_SWIFT_FLAGS=$(OTHER_SWIFT_FLAGS) \
 	  GCC_PREPROCESSOR_DEFINITIONS=$(GCC_PREPROCESSOR_DEFINITIONS) \
-	  -archivePath "$(PWD)/Tests/products/GRDB-Mac_Catalyst.xcarchive" \
+	  -archivePath "$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-Mac_Catalyst.xcarchive" \
 	  SKIP_INSTALL=NO \
 	  BUILD_LIBRARY_FOR_DISTRIBUTION=YES
 	$(XCODEBUILD) -create-xcframework \
-      -archive '$(PWD)/Tests/products/GRDB-iOS.xcarchive' -framework GRDB.framework \
-      -archive '$(PWD)/Tests/products/GRDB-iOS_Simulator.xcarchive' -framework GRDB.framework \
-      -archive '$(PWD)/Tests/products/GRDB-macOS.xcarchive' -framework GRDB.framework \
-      -archive '$(PWD)/Tests/products/GRDB-Mac_Catalyst.xcarchive' -framework GRDB.framework \
-      -output '$(PWD)/Tests/products/GRDB.xcframework'
+      -archive '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-iOS.xcarchive' -framework GRDB.framework \
+      -archive '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-iOS_Simulator.xcarchive' -framework GRDB.framework \
+      -archive '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-macOS.xcarchive' -framework GRDB.framework \
+      -archive '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB-Mac_Catalyst.xcarchive' -framework GRDB.framework \
+      -output '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework'
 
 # Check that an application can use the universal framework: run on
 # macOS, typecheck on other platforms. The minimum OS versions match
 # Support/GRDBDeploymentTarget.xcconfig.
-test_universal_xcframework: Tests/products/GRDB.xcframework
+test_universal_xcframework: $(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework
 	$(XCRUN) --sdk macosx swiftc Tests/GRDBXCFramework/main.swift \
-	  -F '$(PWD)/Tests/products/GRDB.xcframework/macos-arm64_x86_64' \
-	  -Xlinker -rpath -Xlinker '$(PWD)/Tests/products/GRDB.xcframework/macos-arm64_x86_64' \
-	  -o '$(PWD)/Tests/products/GRDBXCFramework'
+	  -F '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework/macos-arm64_x86_64' \
+	  -Xlinker -rpath -Xlinker '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework/macos-arm64_x86_64' \
+	  -o '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDBXCFramework'
 # Run the program built above:
-	'$(PWD)/Tests/products/GRDBXCFramework'
+	'$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDBXCFramework'
 	$(XCRUN) --sdk iphoneos swiftc -typecheck Tests/GRDBXCFramework/main.swift \
 	  -target arm64-apple-ios15.0 \
-	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64'
+	  -F '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework/ios-arm64'
 	$(XCRUN) --sdk iphonesimulator swiftc -typecheck Tests/GRDBXCFramework/main.swift \
 	  -target arm64-apple-ios15.0-simulator \
-	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64_x86_64-simulator'
+	  -F '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework/ios-arm64_x86_64-simulator'
 	$(XCRUN) --sdk macosx swiftc -typecheck Tests/GRDBXCFramework/main.swift \
 	  -target arm64-apple-ios15.0-macabi \
 	  -Fsystem "$$($(XCRUN) --sdk macosx --show-sdk-path)/System/iOSSupport/System/Library/Frameworks" \
 	  -I "$$($(XCRUN) --sdk macosx --show-sdk-path)/System/iOSSupport/usr/lib/swift" \
-	  -F '$(PWD)/Tests/products/GRDB.xcframework/ios-arm64_x86_64-maccatalyst'
+	  -F '$(PWD)/$(UNIVERSAL_XCFRAMEWORK_PATH)/GRDB.xcframework/ios-arm64_x86_64-maccatalyst'
 
 test_install_manual:
 	$(XCODEBUILD) \
@@ -278,13 +278,11 @@ test_install_manual:
 test_install_SPM: test_install_SPM_Package test_install_SPM_Project test_install_SPM_Dynamic_Project test_install_SPM_macos_release test_install_SPM_ios_release
 
 test_install_SPM_Package:
-	rm -rf Tests/products
 	cd Tests/SPM/PlainPackage && \
 	$(SWIFT) build && \
 	./.build/debug/SPM
 
 test_install_SPM_Project:
-	rm -rf Tests/products
 	$(XCODEBUILD) \
 	  -project Tests/SPM/PlainProject/Plain.xcodeproj \
 	  -scheme Plain \
@@ -294,7 +292,6 @@ test_install_SPM_Project:
 	  $(XCPRETTY)
 	  
 test_install_SPM_Dynamic_Project:
-	rm -rf Tests/products
 	$(XCODEBUILD) \
 	  -project Tests/SPM/ios-dynamic/ios-dynamic.xcodeproj \
 	  -scheme ios-dynamic \
@@ -304,7 +301,6 @@ test_install_SPM_Dynamic_Project:
 	  $(XCPRETTY)
 
 test_install_SPM_macos_release:
-	rm -rf Tests/products
 	$(XCODEBUILD) \
 	  -project Tests/SPM/macos/macos.xcodeproj \
 	  -scheme macos \
@@ -314,7 +310,6 @@ test_install_SPM_macos_release:
 	  $(XCPRETTY)
 
 test_install_SPM_ios_release:
-	rm -rf Tests/products
 	$(XCODEBUILD) \
 	  -project Tests/SPM/ios/ios.xcodeproj \
 	  -scheme ios \
@@ -406,6 +401,7 @@ clean:
 	$(SWIFT) package reset
 	cd Tests/SPM && $(SWIFT) package reset
 	rm -rf Tests/Traits/*/.build
+	rm -rf $(UNIVERSAL_XCFRAMEWORK_PATH)
 	rm -rf $(DOCS_PATH)
 	find . -name Package.resolved | xargs rm -f
 
