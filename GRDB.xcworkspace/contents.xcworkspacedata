@@ -14,7 +14,7 @@
       location = "group:TODO.md">
    </FileRef>
    <FileRef
-      location = "group:Documentation/ReleaseProcess.md">
+      location = "group:RELEASING.md">
    </FileRef>
    <FileRef
       location = "group:Makefile">
