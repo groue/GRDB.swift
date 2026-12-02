@@ -5877,7 +5877,6 @@ Sample Code
 
 - The [Documentation](#documentation) is full of GRDB snippets.
 - [Demo Applications]
-- Open `GRDB.xcworkspace`: it contains GRDB-enabled playgrounds to play with.
 - [groue/SortedDifference](https://github.com/groue/SortedDifference): How to synchronize a database table with a JSON payload
 
 
