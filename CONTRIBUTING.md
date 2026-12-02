@@ -11,7 +11,6 @@ How you can Contribute
 
     - For running tests:
         - Ruby
-        - [CocoaPods](https://cocoapods.org) (gem)
         - [xcpretty](https://github.com/xcpretty/xcpretty) (gem)
     - For contributing code:
         - [Swiftlint](https://github.com/realm/SwiftLint) (present in the `$PATH` or in `/opt/homebrew/bin/`)
