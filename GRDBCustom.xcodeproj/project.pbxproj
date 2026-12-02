@@ -73,6 +73,7 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		56FF360A2FCC8CBA00E841A9 /* GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56FF36B42FCC8CBA00E841A9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
 		56FF3CD82FCC8D9600E841A9 /* GRDBTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTests; sourceTree = "<group>"; };
+		56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,6 +109,7 @@
 				5614DEEE1BA9D6F9003163B3 /* Frameworks */,
 				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 				56FF3CD82FCC8D9600E841A9 /* GRDBTests */,
+				56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -245,6 +247,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				56FF3CD82FCC8D9600E841A9 /* GRDBTests */,
+				56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */,
 			);
 			name = GRDBCustomTests;
 			productName = GRDBCustomSQLiteOSXTests;

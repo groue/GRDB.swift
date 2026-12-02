@@ -1,6 +1,8 @@
+#include "include/getThreadsCount.h"
+
+#if defined(__APPLE__)
 #include <unistd.h>
 #include <mach/mach.h>
-#include "getThreadsCount.h"
 
 // https://stackoverflow.com/a/21571172/525656
 int getThreadsCount(void) {
@@ -21,3 +23,8 @@ int getThreadsCount(void) {
 
     return threadCount;
 }
+#else
+int getThreadsCount(void) {
+    return -1;
+}
+#endif

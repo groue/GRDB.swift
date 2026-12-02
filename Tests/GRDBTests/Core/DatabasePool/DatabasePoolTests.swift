@@ -14,6 +14,9 @@ import SQLite3
 
 import XCTest
 import GRDB
+#if SWIFT_PACKAGE
+import GRDBTestSupport
+#endif
 
 class DatabasePoolTests: GRDBTestCase {
     func testJournalModeConfiguration() throws {
@@ -224,10 +227,6 @@ class DatabasePoolTests: GRDBTestCase {
     }
     
     func testNumberOfThreads_asyncUnsafeRead() throws {
-#if SWIFT_PACKAGE
-        // Can't access getThreadsCount() C function
-        throw XCTSkip("Thread count is not available")
-#else
         if getThreadsCount() < 0 {
             throw XCTSkip("Thread count is not available")
         }
@@ -260,14 +259,9 @@ class DatabasePoolTests: GRDBTestCase {
         }
         group.wait()
         XCTAssert(maxThreadCountMutex.load() < 50)
-#endif
     }
     
     func testNumberOfThreads_asyncRead() throws {
-#if SWIFT_PACKAGE
-        // Can't access getThreadsCount() C function
-        throw XCTSkip("Thread count is not available")
-#else
         if getThreadsCount() < 0 {
             throw XCTSkip("Thread count is not available")
         }
@@ -300,7 +294,6 @@ class DatabasePoolTests: GRDBTestCase {
         }
         group.wait()
         XCTAssert(maxThreadCountMutex.load() < 50)
-#endif
     }
     
     // MARK: - Closing

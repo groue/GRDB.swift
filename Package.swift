@@ -93,13 +93,12 @@ let package = Package(
                 .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
                 .enableUpcomingFeature("InferIsolatedConformances"),
             ]),
+        .target(
+            name: "GRDBTestSupport",
+            path: "Tests/GRDBTestSupport"),
         .testTarget(
             name: "GRDBTests",
-            dependencies: ["GRDB"],
-            exclude: [
-                // Only used by the Xcode test target (see the bridging header)
-                "Core/DatabasePool/getThreadsCount.c",
-            ],
+            dependencies: ["GRDB", "GRDBTestSupport"],
             resources: [
                 .copy("Betty.jpeg"),
                 .copy("Private/InflectionsTests.json"),
