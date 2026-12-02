@@ -997,9 +997,6 @@ extension TableRecord where Self: Identifiable, ID: DatabaseValueConvertible {
     }
 }
 
-@available(*, deprecated, renamed: "RecordError")
-public typealias PersistenceError = RecordError
-
 /// Calculating `defaultDatabaseTableName` is somewhat expensive due to the regular expression evaluation
 ///
 /// This cache mitigates the cost of the calculation by storing the name for later retrieval

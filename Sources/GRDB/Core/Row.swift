@@ -60,7 +60,6 @@ import Foundation
 /// - ``decode(_:atIndex:)-33ykh``
 /// - ``decode(_:atIndex:)-3btwn``
 /// - ``withUnsafeData(atIndex:_:)``
-/// - ``dataNoCopy(atIndex:)``
 ///
 /// ### Accessing Row Values by Column Name
 ///
@@ -71,7 +70,6 @@ import Foundation
 /// - ``decode(_:forColumn:)-4i1o4``
 /// - ``decode(_:forColumn:)-4rhs4``
 /// - ``withUnsafeData(named:_:)``
-/// - ``dataNoCopy(named:)``
 ///
 /// ### Accessing Row Values by Column
 ///
@@ -82,7 +80,6 @@ import Foundation
 /// - ``decode(_:forColumn:)-1ljuo``
 /// - ``decode(_:forColumn:)-47qeg``
 /// - ``withUnsafeData(at:_:)``
-/// - ``dataNoCopy(_:)``
 ///
 /// ### Row Scopes & Associated Rows
 ///
@@ -656,56 +653,6 @@ extension Row {
         try withUnsafeData(named: column.name, body)
     }
     
-    /// Returns the optional `Data` at given index.
-    ///
-    /// Indexes span from `0` for the leftmost column to `row.count - 1` for the
-    /// rightmost column.
-    ///
-    /// If the SQLite value is NULL, the result is nil. If the SQLite value can
-    /// not be converted to Data, a fatal error is raised.
-    ///
-    /// The returned data does not own its bytes: it must not be used longer
-    /// than the row's lifetime.
-    @available(*, deprecated, message: "Use withUnsafeData(atIndex:_:) instead.")
-    public func dataNoCopy(atIndex index: Int) -> Data? {
-        try! withUnsafeData(atIndex: index, { $0 })
-    }
-    
-    /// Returns the optional `Data` at given column.
-    ///
-    /// Column name lookup is case-insensitive. When several columns exist with
-    /// the same name, the leftmost column is considered.
-    ///
-    /// If the column is missing or if the SQLite value is NULL, the result is
-    /// nil. If the SQLite value cannot be converted to Data, a fatal error
-    /// is raised.
-    ///
-    /// The returned data does not own its bytes: it must not be used longer
-    /// than the row's lifetime.
-    @available(*, deprecated, message: "Use withUnsafeData(named:_:) instead.")
-    public func dataNoCopy(named columnName: String) -> Data? {
-        guard let index = index(forColumn: columnName) else {
-            return nil
-        }
-        return try! withUnsafeData(atUncheckedIndex: index, { $0 })
-    }
-    
-    /// Returns the optional `Data` at given column.
-    ///
-    /// Column name lookup is case-insensitive. When several columns exist with
-    /// the same name, the leftmost column is considered.
-    ///
-    /// If the column is missing or if the SQLite value is NULL, the result is
-    /// nil. If the SQLite value cannot be converted to Data, a fatal error
-    /// is raised.
-    ///
-    /// The returned data does not own its bytes: it must not be used longer
-    /// than the row's lifetime.
-    @available(*, deprecated, message: "Use withUnsafeData(at:_:) instead.")
-    public func dataNoCopy(_ column: some ColumnExpression) -> Data? {
-        dataNoCopy(named: column.name)
-    }
-
     /// Returns the first non-null value, if any. Identical to SQL `COALESCE` function.
     ///
     /// For example:
@@ -2408,9 +2355,6 @@ extension Row: ExpressibleByDictionaryLiteral {
 }
 
 // MARK: - Index
-
-@available(*, deprecated, renamed: "Row.Index")
-typealias RowIndex = Row.Index
 
 extension Row {
     /// An index to a (column, value) pair in a ``Row``.

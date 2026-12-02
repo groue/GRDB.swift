@@ -35,7 +35,6 @@ For an overview, see [Records](https://github.com/groue/GRDB.swift/blob/master/R
 ### Errors
 
 - ``RecordError``
-- ``PersistenceError``
 
 ### Supporting Types
 
