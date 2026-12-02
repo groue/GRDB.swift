@@ -73,6 +73,23 @@ jobs:
       - uses: actions/checkout@v5
       - name: ${{ matrix.name }}
         run: make test_SPM test_install_SPM
+  SQLCipher4:
+    name: SQLCipher4
+    runs-on: ${{ matrix.runsOn }}
+    env:
+      DEVELOPER_DIR: "/Applications/${{ matrix.xcode }}/Contents/Developer"
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - xcode: "Xcode_27.2.app"
+            runsOn: xcode-27
+            name: "Xcode 27.2"
+    steps:
+      - uses: actions/checkout@v5
+      - name: ${{ matrix.name }}
+        run: make test_SPM_SQLCipherEncrypted
   # CustomSQLite:
   #   name: CustomSQLite
   #   runs-on: ${{ matrix.runsOn }}
