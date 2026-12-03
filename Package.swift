@@ -110,6 +110,30 @@ let package = Package(
                 .swiftLanguageMode(.v5),
                 .enableUpcomingFeature("InferSendableFromCaptures"),
                 .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
-            ])
+            ],
+        ),
+        .testTarget(
+            name: "GRDBSwift6ApproachableConcurrencyTests",
+            dependencies: ["GRDB"],
+            cSettings: cSettings,
+            swiftSettings: swiftSettings + [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+        .testTarget(
+            name: "GRDBSwift6MainActorIsolationTests",
+            dependencies: ["GRDB"],
+            cSettings: cSettings,
+            swiftSettings: swiftSettings + [
+                .defaultIsolation(MainActor.self),
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+        .testTarget(
+            name: "GRDBSwift6Tests",
+            dependencies: ["GRDB"],
+            cSettings: cSettings,
+            swiftSettings: swiftSettings,
+        ),
     ]
 )

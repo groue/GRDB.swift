@@ -1,0 +1,5 @@
+#include "GRDBDeploymentTarget.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.github.groue.$(PRODUCT_NAME:rfc1034identifier)
+SWIFT_VERSION = 6.0
+OTHER_SWIFT_FLAGS = $(inherited) -D GRDBFRAMEWORK

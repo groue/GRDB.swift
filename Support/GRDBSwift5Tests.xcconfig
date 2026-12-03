@@ -1,6 +1,8 @@
 #include "GRDBDeploymentTarget.xcconfig"
 
-// Tests still use the Swift 5 language mode.
+PRODUCT_BUNDLE_IDENTIFIER = com.github.groue.$(PRODUCT_NAME:rfc1034identifier)
+SWIFT_OBJC_BRIDGING_HEADER = Tests/GRDBSwift5Tests/GRDBSwift5Tests-Bridging-Header.h
+SWIFT_VERSION = 5.0
 SWIFT_UPCOMING_FEATURE_INFER_SENDABLE_FROM_CAPTURES = YES
 OTHER_SWIFT_FLAGS = $(inherited) -D GRDBFRAMEWORK
 OTHER_SWIFT_FLAGS = $(inherited) -enable-upcoming-feature GlobalActorIsolatedTypesUsability

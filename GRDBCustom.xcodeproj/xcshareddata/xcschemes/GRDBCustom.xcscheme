@@ -54,6 +54,36 @@
                ReferencedContainer = "container:GRDBCustom.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "8696532B65D06114EEA1C73A"
+               BuildableName = "GRDBCustomSwift6ApproachableConcurrencyTests.xctest"
+               BlueprintName = "GRDBCustomSwift6ApproachableConcurrencyTests"
+               ReferencedContainer = "container:GRDBCustom.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "296CC26A78846C1774A353AA"
+               BuildableName = "GRDBCustomSwift6MainActorIsolationTests.xctest"
+               BlueprintName = "GRDBCustomSwift6MainActorIsolationTests"
+               ReferencedContainer = "container:GRDBCustom.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "72D40DE94672F9BFA1E13194"
+               BuildableName = "GRDBCustomSwift6Tests.xctest"
+               BlueprintName = "GRDBCustomSwift6Tests"
+               ReferencedContainer = "container:GRDBCustom.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

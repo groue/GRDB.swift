@@ -8,13 +8,37 @@
 
 /* Begin PBXBuildFile section */
 		567DAF1C1EAB61ED00FC0928 /* grdb_config.h in Headers */ = {isa = PBXBuildFile; fileRef = 567DAF141EAB61ED00FC0928 /* grdb_config.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		56D0F20C30C17218004DBD2B /* GRDB.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DC3773F319C8CBB3004FCF85 /* GRDB.framework */; };
 		56E5D7FE1B4D422E00430942 /* GRDB.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DC3773F319C8CBB3004FCF85 /* GRDB.framework */; };
+		7224817BA8FC2DD2316C7703 /* GRDB.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DC3773F319C8CBB3004FCF85 /* GRDB.framework */; };
+		96FB7AD736D973E8E9A30380 /* GRDB.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DC3773F319C8CBB3004FCF85 /* GRDB.framework */; };
 		DC2393C81ABE35F8003FF113 /* GRDB-Bridging.h in Headers */ = {isa = PBXBuildFile; fileRef = DC2393C61ABE35F8003FF113 /* GRDB-Bridging.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		DC3773F919C8CBB3004FCF85 /* GRDB.h in Headers */ = {isa = PBXBuildFile; fileRef = DC3773F819C8CBB3004FCF85 /* GRDB.h */; settings = {ATTRIBUTES = (Public, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		56D0F20930C17218004DBD2B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC3773EA19C8CBB3004FCF85 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC3773F219C8CBB3004FCF85;
+			remoteInfo = GRDBOSX;
+		};
 		56E5D7FF1B4D422E00430942 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC3773EA19C8CBB3004FCF85 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC3773F219C8CBB3004FCF85;
+			remoteInfo = GRDBOSX;
+		};
+		829B064D4975B60C0623B1B2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DC3773EA19C8CBB3004FCF85 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC3773F219C8CBB3004FCF85;
+			remoteInfo = GRDBOSX;
+		};
+		BDA5EFE64FE73E35F6D72D75 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DC3773EA19C8CBB3004FCF85 /* Project object */;
 			proxyType = 1;
@@ -37,7 +61,13 @@
 		56B8F49A1B4E2F3600C24296 /* GRDB.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GRDB.xcconfig; sourceTree = "<group>"; };
 		56C48E731C9A9923005DF1D9 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
 		56C494401ED7255500CC72AF /* GRDBDeploymentTarget.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GRDBDeploymentTarget.xcconfig; sourceTree = "<group>"; };
+		56D0F21130C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GRDBSwift6ApproachableConcurrencyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		56D0F21230C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GRDBSwift6ApproachableConcurrencyTests.xcconfig; sourceTree = "<group>"; };
 		56E5D7F91B4D422D00430942 /* GRDBSwift5Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GRDBSwift5Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6FC1DA2A6B5CD5D73C99E20E /* GRDBSwift6Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GRDBSwift6Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		970266BC29B4DCD6A1700E21 /* GRDBSwift6MainActorIsolationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GRDBSwift6MainActorIsolationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9961981D015C33AB03B08547 /* GRDBSwift6Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GRDBSwift6Tests.xcconfig; sourceTree = "<group>"; };
+		D585450E1D4D590FFEFBE90D /* GRDBSwift6MainActorIsolationTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GRDBSwift6MainActorIsolationTests.xcconfig; sourceTree = "<group>"; };
 		DC2393C61ABE35F8003FF113 /* GRDB-Bridging.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "GRDB-Bridging.h"; sourceTree = "<group>"; };
 		DC3773F319C8CBB3004FCF85 /* GRDB.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = GRDB.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC3773F719C8CBB3004FCF85 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -56,12 +86,31 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		56C883812FCC65300099DE9A /* GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56C8842B2FCC65300099DE9A /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
-		56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift5Tests; sourceTree = "<group>"; };
 		56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
+		56C883812FCC65300099DE9A /* Sources/GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56C8842B2FCC65300099DE9A /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
+		56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift5Tests; sourceTree = "<group>"; };
+		56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift6ApproachableConcurrencyTests; sourceTree = "<group>"; };
+		56D0F20130C171E0004DBD2B /* GRDBSwift6MainActorIsolationTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift6MainActorIsolationTests; sourceTree = "<group>"; };
+		56D0F20630C171E0004DBD2B /* GRDBSwift6Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift6Tests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		454694034CA70B4BF5803855 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7224817BA8FC2DD2316C7703 /* GRDB.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		56D0F20B30C17218004DBD2B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				56D0F20C30C17218004DBD2B /* GRDB.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		56E5D7F61B4D422D00430942 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -74,6 +123,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E0FF00E7AD6E7127766C65D2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				96FB7AD736D973E8E9A30380 /* GRDB.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -100,6 +157,9 @@
 			children = (
 				569530FA1C9067CC00CF1A2B /* Crash */,
 				56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */,
+				56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */,
+				56D0F20130C171E0004DBD2B /* GRDBSwift6MainActorIsolationTests */,
+				56D0F20630C171E0004DBD2B /* GRDBSwift6Tests */,
 				56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */,
 				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 			);
@@ -109,7 +169,7 @@
 		DC3773E919C8CBB3004FCF85 = {
 			isa = PBXGroup;
 			children = (
-				56C883812FCC65300099DE9A /* GRDB */,
+				56C883812FCC65300099DE9A /* Sources/GRDB */,
 				DC10500F19C904DD00D8CA30 /* Tests */,
 				DC37743319C8CFCE004FCF85 /* Supporting Files */,
 				DC3773F419C8CBB3004FCF85 /* Products */,
@@ -124,6 +184,9 @@
 			children = (
 				DC3773F319C8CBB3004FCF85 /* GRDB.framework */,
 				56E5D7F91B4D422D00430942 /* GRDBSwift5Tests.xctest */,
+				56D0F21130C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xctest */,
+				970266BC29B4DCD6A1700E21 /* GRDBSwift6MainActorIsolationTests.xctest */,
+				6FC1DA2A6B5CD5D73C99E20E /* GRDBSwift6Tests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -145,8 +208,11 @@
 				56C48E731C9A9923005DF1D9 /* module.modulemap */,
 				DC3773F719C8CBB3004FCF85 /* Info.plist */,
 				56B8F49A1B4E2F3600C24296 /* GRDB.xcconfig */,
-				5698C1C32CA844F4001C0EB0 /* GRDBSwift5Tests.xcconfig */,
 				56C494401ED7255500CC72AF /* GRDBDeploymentTarget.xcconfig */,
+				5698C1C32CA844F4001C0EB0 /* GRDBSwift5Tests.xcconfig */,
+				56D0F21230C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xcconfig */,
+				D585450E1D4D590FFEFBE90D /* GRDBSwift6MainActorIsolationTests.xcconfig */,
+				9961981D015C33AB03B08547 /* GRDBSwift6Tests.xcconfig */,
 			);
 			name = "Supporting Files";
 			path = Support;
@@ -168,6 +234,48 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		137ECBDAB512C64A624D7C18 /* GRDBSwift6Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 18070F9F8DFD5096561CA62F /* Build configuration list for PBXNativeTarget "GRDBSwift6Tests" */;
+			buildPhases = (
+				677B998369A0C1FAA69120B7 /* Sources */,
+				E0FF00E7AD6E7127766C65D2 /* Frameworks */,
+				4F95D7921FDFB2BFED66B471 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				064B54476CF36B181327EDFC /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				56D0F20630C171E0004DBD2B /* GRDBSwift6Tests */,
+			);
+			name = GRDBSwift6Tests;
+			productName = GRDBOSXTests;
+			productReference = 6FC1DA2A6B5CD5D73C99E20E /* GRDBSwift6Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		56D0F20730C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 56D0F20E30C17218004DBD2B /* Build configuration list for PBXNativeTarget "GRDBSwift6ApproachableConcurrencyTests" */;
+			buildPhases = (
+				56D0F20A30C17218004DBD2B /* Sources */,
+				56D0F20B30C17218004DBD2B /* Frameworks */,
+				56D0F20D30C17218004DBD2B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				56D0F20830C17218004DBD2B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */,
+			);
+			name = GRDBSwift6ApproachableConcurrencyTests;
+			productName = GRDBOSXTests;
+			productReference = 56D0F21130C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		56E5D7F81B4D422D00430942 /* GRDBSwift5Tests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 56E5D8011B4D422E00430942 /* Build configuration list for PBXNativeTarget "GRDBSwift5Tests" */;
@@ -182,12 +290,33 @@
 				56E5D8001B4D422E00430942 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */,
 				56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */,
+				56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */,
 			);
 			name = GRDBSwift5Tests;
 			productName = GRDBOSXTests;
 			productReference = 56E5D7F91B4D422D00430942 /* GRDBSwift5Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AF4E64BCF2E3A40030D9C72E /* GRDBSwift6MainActorIsolationTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 44F4400344672EAFB8D49AC3 /* Build configuration list for PBXNativeTarget "GRDBSwift6MainActorIsolationTests" */;
+			buildPhases = (
+				8A3253E0E6F543AF8E4071B6 /* Sources */,
+				454694034CA70B4BF5803855 /* Frameworks */,
+				B5C3BD355A31911BA9D34C68 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0D310A8491E14866D6C126A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				56D0F20130C171E0004DBD2B /* GRDBSwift6MainActorIsolationTests */,
+			);
+			name = GRDBSwift6MainActorIsolationTests;
+			productName = GRDBOSXTests;
+			productReference = 970266BC29B4DCD6A1700E21 /* GRDBSwift6MainActorIsolationTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		DC3773F219C8CBB3004FCF85 /* GRDB */ = {
@@ -205,7 +334,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				56C883812FCC65300099DE9A /* GRDB */,
+				56C883812FCC65300099DE9A /* Sources/GRDB */,
 			);
 			name = GRDB;
 			productName = GRDB;
@@ -248,12 +377,36 @@
 			targets = (
 				DC3773F219C8CBB3004FCF85 /* GRDB */,
 				56E5D7F81B4D422D00430942 /* GRDBSwift5Tests */,
+				56D0F20730C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */,
+				AF4E64BCF2E3A40030D9C72E /* GRDBSwift6MainActorIsolationTests */,
+				137ECBDAB512C64A624D7C18 /* GRDBSwift6Tests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		4F95D7921FDFB2BFED66B471 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		56D0F20D30C17218004DBD2B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		56E5D7F71B4D422D00430942 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B5C3BD355A31911BA9D34C68 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -292,7 +445,28 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		56D0F20A30C17218004DBD2B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		56E5D7F51B4D422D00430942 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		677B998369A0C1FAA69120B7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A3253E0E6F543AF8E4071B6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -309,14 +483,111 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		064B54476CF36B181327EDFC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC3773F219C8CBB3004FCF85 /* GRDB */;
+			targetProxy = 829B064D4975B60C0623B1B2 /* PBXContainerItemProxy */;
+		};
+		56D0F20830C17218004DBD2B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC3773F219C8CBB3004FCF85 /* GRDB */;
+			targetProxy = 56D0F20930C17218004DBD2B /* PBXContainerItemProxy */;
+		};
 		56E5D8001B4D422E00430942 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = DC3773F219C8CBB3004FCF85 /* GRDB */;
 			targetProxy = 56E5D7FF1B4D422E00430942 /* PBXContainerItemProxy */;
 		};
+		F0D310A8491E14866D6C126A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC3773F219C8CBB3004FCF85 /* GRDB */;
+			targetProxy = BDA5EFE64FE73E35F6D72D75 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		551FEC7C0085DBB820263A1D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9961981D015C33AB03B08547 /* GRDBSwift6Tests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Release;
+		};
+		56D0F20F30C17218004DBD2B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 56D0F21230C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Debug;
+		};
+		56D0F21030C17218004DBD2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 56D0F21230C17218004DBD2B /* GRDBSwift6ApproachableConcurrencyTests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Release;
+		};
 		56E5D8021B4D422E00430942 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 5698C1C32CA844F4001C0EB0 /* GRDBSwift5Tests.xcconfig */;
@@ -333,16 +604,12 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D SQLITE_MODULE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.github.groue.GRDBOSXTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "Tests/GRDBSwift5Tests/GRDBSwift5Tests-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,3,4";
 			};
 			name = Debug;
@@ -364,20 +631,96 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -D SQLITE_MODULE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.github.groue.GRDBOSXTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OBJC_BRIDGING_HEADER = "Tests/GRDBSwift5Tests/GRDBSwift5Tests-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,3,4";
 			};
 			name = Release;
+		};
+		B1E19278BC423F6FE01ECE17 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D585450E1D4D590FFEFBE90D /* GRDBSwift6MainActorIsolationTests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Debug;
+		};
+		C7C3656B2B513F520BC9764E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D585450E1D4D590FFEFBE90D /* GRDBSwift6MainActorIsolationTests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Release;
+		};
+		DB8B1F9D519E70A9C2BEB816 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9961981D015C33AB03B08547 /* GRDBSwift6Tests.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_NO_COMMON_BLOCKS = YES;
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx watchos watchsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2,3,4";
+			};
+			name = Debug;
 		};
 		DC37740719C8CBB3004FCF85 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -563,6 +906,33 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		18070F9F8DFD5096561CA62F /* Build configuration list for PBXNativeTarget "GRDBSwift6Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DB8B1F9D519E70A9C2BEB816 /* Debug */,
+				551FEC7C0085DBB820263A1D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		44F4400344672EAFB8D49AC3 /* Build configuration list for PBXNativeTarget "GRDBSwift6MainActorIsolationTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1E19278BC423F6FE01ECE17 /* Debug */,
+				C7C3656B2B513F520BC9764E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		56D0F20E30C17218004DBD2B /* Build configuration list for PBXNativeTarget "GRDBSwift6ApproachableConcurrencyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				56D0F20F30C17218004DBD2B /* Debug */,
+				56D0F21030C17218004DBD2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		56E5D8011B4D422E00430942 /* Build configuration list for PBXNativeTarget "GRDBSwift5Tests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
