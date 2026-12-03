@@ -123,6 +123,8 @@ extension Database {
     }
     
     /// Changes the passphrase used by an SQLCipher encrypted database.
+    ///
+    /// This method must be called outside of a transaction.
     public func changePassphrase(_ passphrase: String) throws {
         guard var data = passphrase.data(using: .utf8) else {
             throw DatabaseError(message: "invalid passphrase")
@@ -134,6 +136,8 @@ extension Database {
     }
     
     /// Changes the passphrase used by an SQLCipher encrypted database.
+    ///
+    /// This method must be called outside of a transaction.
     public func changePassphrase(_ passphrase: Data) throws {
         // FIXME: sqlite3_rekey is discouraged.
         //
