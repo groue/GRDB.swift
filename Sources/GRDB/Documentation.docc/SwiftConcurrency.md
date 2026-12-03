@@ -114,7 +114,7 @@ extension Player: FetchableRecord, PersistableRecord {
 
 ### Non-Sendable Record Types
 
-In the Swift 6 language mode, and in the Swift 5 language mode with strict concurrency checking, the compiler emits an error or a warning when the application reads, writes, or observes a non-[`Sendable`](https://developer.apple.com/documentation/swift/sendable) type.
+In the Swift 6 language mode, and in the Swift 5 language mode with strict concurrency checking, the compiler emits an error or a warning when the application reads or observes a non-[`Sendable`](https://developer.apple.com/documentation/swift/sendable) type.
 
 By default, Swift classes are not Sendable. They are not thread-safe. With GRDB, record classes will typically trigger compiler diagnostics:
 
@@ -128,21 +128,25 @@ final class Player: Codable, Identifiable {
 
 extension Player: FetchableRecord, PersistableRecord { }
 
-// ❌ Type 'Player' does not conform to the 'Sendable' protocol
+// ❌ Returning 'db' as a 'sending' result risks causing data races
 let player = try await writer.read { db in
     try Player.fetchOne(db, id: 42)
-}
-
-// ❌ Capture of 'player' with non-sendable type 'Player' in a `@Sendable` closure
-let player: Player
-try await writer.write { db in
-    try player.insert(db)
 }
 
 // ❌ Type 'Player' does not conform to the 'Sendable' protocol
 let observation = ValueObservation.tracking { db in
     try Player.fetchAll(db)
 }
+```
+
+Writing a non-Sendable record is possible, as long as the record is not used after the write:
+
+```swift
+let player: Player
+try await writer.write { db in
+    try player.insert(db)
+}
+// From here, any use of `player` is a compiler error.
 ```
 
 #### The solution
