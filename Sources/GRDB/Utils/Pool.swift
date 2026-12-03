@@ -154,14 +154,6 @@ final class Pool<T: Sendable>: Sendable {
         return try block(element)
     }
     
-    /// Performs an asynchronous block with an element. The element becomes
-    /// available after the block has executed.
-    func get<U>(block: (T) async throws -> U) async throws -> U {
-        let (element, completion) = try await get()
-        defer { completion(.reuse) }
-        return try await block(element)
-    }
-    
     private func release(_ item: Item, completion: PoolCompletion) {
         contentLock.withLock { content in
             switch completion {
@@ -205,12 +197,18 @@ final class Pool<T: Sendable>: Sendable {
         }
     }
     
+    /// Runs the `barrier` function when no element is used, and before
+    /// any other element is dequeued. Calls `onCancel` if the current task
+    /// is cancelled during the execution of the barrier.
     func barrier<R: Sendable>(
-        execute barrier: sending () throws -> sending R
+        execute barrier: sending () throws -> sending R,
+        onCancel: sending () -> Void
     ) async rethrows -> sending R {
         try await barrierActor.execute {
             itemsGroup.wait()
             return try barrier()
+        } onCancel: {
+            onCancel()
         }
     }
     
