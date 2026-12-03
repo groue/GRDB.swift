@@ -200,7 +200,7 @@ final class Pool<T: Sendable>: Sendable {
     /// Runs the `barrier` function when no element is used, and before
     /// any other element is dequeued. Calls `onCancel` if the current task
     /// is cancelled during the execution of the barrier.
-    func barrier<R: Sendable>(
+    func barrier<R>(
         execute barrier: sending () throws -> sending R,
         onCancel: sending () -> Void
     ) async rethrows -> sending R {

@@ -249,9 +249,9 @@ final class SerializedDatabase {
     }
     
     /// Asynchronously executes the block.
-    func execute<T: Sendable>(
-        _ block: sending (Database) throws -> T
-    ) async throws -> T {
+    func execute<T>(
+        _ block: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         let cancelMutex = Mutex<(@Sendable () -> Void)?>(nil)
         return try await actor.execute {
             defer {

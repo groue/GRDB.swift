@@ -213,9 +213,9 @@ public protocol DatabaseReader: AnyObject, Sendable {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `value`, or
     ///   `CancellationError` if the task is cancelled.
-    func read<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T
+    func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules read-only database operations for execution, and
     /// returns immediately.
@@ -316,9 +316,9 @@ public protocol DatabaseReader: AnyObject, Sendable {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `value`, or
     ///   `CancellationError` if the task is cancelled.
-    func unsafeRead<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T
+    func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules database operations for execution, and returns immediately.
     ///
@@ -648,9 +648,9 @@ extension AnyDatabaseReader: DatabaseReader {
         try base.read(value)
     }
     
-    public func read<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.read(value)
     }
     
@@ -664,9 +664,9 @@ extension AnyDatabaseReader: DatabaseReader {
         try base.unsafeRead(value)
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.unsafeRead(value)
     }
     
