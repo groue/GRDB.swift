@@ -26,9 +26,6 @@
       location = "group:GRDBCustom.xcodeproj">
    </FileRef>
    <FileRef
-      location = "group:Tests/Performance/GRDBProfiling/GRDBProfiling.xcodeproj">
-   </FileRef>
-   <FileRef
       location = "group:Documentation/DemoApps/GRDBDemo/GRDBDemo.xcodeproj">
    </FileRef>
 </Workspace>

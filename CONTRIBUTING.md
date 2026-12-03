@@ -27,8 +27,7 @@ How you can Contribute
         - `GRDB`: GRDB sources
         - `Tests`: GRDB tests
     - `GRDBCustom.xcodeproj`: the project which builds GRDB with a custom SQLite build.
-    - `GRDBProfiling.xcodeproj`: a project which helps profile GRDB with Instruments. No code here is really precious.
-    - `GRDBDemoiOS.xcodeproj`, `GRDBCombineDemo.xcodeproj`, `GRDBAsyncDemo.xcodeproj`: the demo apps.
+    - `GRDBDemo.xcodeproj`: the demo app.
     
     To work with `GRDBCustom.xcodeproj`:
     
