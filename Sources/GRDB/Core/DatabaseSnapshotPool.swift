@@ -297,9 +297,9 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
         }
     }
     
-    public func read<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
@@ -311,12 +311,22 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
             releaseReader(readerCompletion ?? .reuse)
         }
         let (result, completion) = try await reader.execute { db in
-            let result = Result { try value(db) }
+            let result: Result<T, any Error>
+            do {
+                result = try .success(value(db))
+            } catch {
+                result = .failure(error)
+            }
             let completion = poolCompletion(db)
             return (result, completion)
         }
         readerCompletion = completion
-        return try result.get()
+        switch result {
+        case let .success(output):
+            return output
+        case let .failure(error):
+            throw error
+        }
     }
     
     public func asyncRead(
@@ -345,9 +355,9 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
     // We can't provide this as a default implementation in
     // `DatabaseSnapshotReader`,  because of
     // <https://github.com/apple/swift/issues/74469>.
-    public func unsafeRead<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await read(value)
     }
     

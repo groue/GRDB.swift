@@ -232,13 +232,15 @@ extension DatabaseQueue: DatabaseReader {
         }
     }
     
-    public func read<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writer.execute { db in
+            var result = Disconnected<T?>(nil)
             try db.isolated(readOnly: true) {
-                try value(db)
+                _ = try result.exchange(newValue: value(db))
             }
+            return result.consume()!
         }
     }
     
@@ -276,9 +278,9 @@ extension DatabaseQueue: DatabaseReader {
         try writer.sync(value)
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writer.execute(value)
     }
     
@@ -395,9 +397,9 @@ extension DatabaseQueue: DatabaseWriter {
         try writer.sync(updates)
     }
     
-    public func writeWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T {
+    public func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writer.execute(updates)
     }
     
@@ -405,9 +407,9 @@ extension DatabaseQueue: DatabaseWriter {
         try writer.sync(updates)
     }
     
-    public func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T {
+    public func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writer.execute(updates)
     }
     

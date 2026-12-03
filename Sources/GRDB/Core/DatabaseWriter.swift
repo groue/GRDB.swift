@@ -128,9 +128,9 @@ public protocol DatabaseWriter: DatabaseReader {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
-    func writeWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T
+    func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Executes database operations, and returns their result after they have
     /// finished executing.
@@ -210,9 +210,9 @@ public protocol DatabaseWriter: DatabaseReader {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
-    func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T
+    func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules database operations for execution, and returns immediately.
     ///
@@ -608,16 +608,16 @@ extension DatabaseWriter {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
-    public func write<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T {
+    public func write<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writeWithoutTransaction { db in
-            var result: T?
+            var result = Disconnected<T?>(nil)
             try db.inTransaction {
-                result = try updates(db)
+                try result.exchange(newValue: updates(db))
                 return .commit
             }
-            return result!
+            return result.consume()!
         }
     }
     
@@ -838,9 +838,9 @@ extension AnyDatabaseWriter: DatabaseReader {
         try base.read(value)
     }
     
-    public func read<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.read(value)
     }
     
@@ -854,9 +854,9 @@ extension AnyDatabaseWriter: DatabaseReader {
         try base.unsafeRead(value)
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: sending (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.unsafeRead(value)
     }
     
@@ -887,9 +887,9 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try base.writeWithoutTransaction(updates)
     }
     
-    public func writeWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T {
+    public func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.writeWithoutTransaction(updates)
     }
 
@@ -897,9 +897,9 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try base.barrierWriteWithoutTransaction(updates)
     }
     
-    public func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: sending (Database) throws -> T
-    ) async throws -> T {
+    public func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.barrierWriteWithoutTransaction(updates)
     }
     
