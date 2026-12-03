@@ -1,3 +1,4 @@
+import Foundation
 import GRDB
 import Testing
 
@@ -9,7 +10,73 @@ nonisolated private class NonSendable {
     }
 }
 
-@Suite struct NonSendableTests {
+// MARK: - Database readers and writers
+
+/// The kinds of database readers whose async methods are tested.
+nonisolated enum ReaderKind: CaseIterable {
+    case queue
+    case pool
+    case snapshot
+    case snapshotPool
+}
+
+/// The kinds of database writers whose async methods are tested.
+nonisolated enum WriterKind: CaseIterable {
+    case queue
+    case pool
+}
+
+private func withTemporaryDirectory(
+    _ body: (URL) async throws -> Void
+) async throws {
+    let directoryURL = URL.temporaryDirectory
+        .appending(path: "GRDBNonSendableTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directoryURL) }
+    try await body(directoryURL)
+}
+
+private func withDatabaseReader(
+    _ kind: ReaderKind,
+    _ body: (any DatabaseReader) async throws -> Void
+) async throws {
+    switch kind {
+    case .queue:
+        try await body(DatabaseQueue())
+    case .pool, .snapshot, .snapshotPool:
+        try await withTemporaryDirectory { directoryURL in
+            let dbPool = try DatabasePool(path: directoryURL.appending(path: "db.sqlite").path)
+            switch kind {
+            case .pool:
+                try await body(dbPool)
+            case .snapshot:
+                try await body(dbPool.makeSnapshot())
+            case .snapshotPool:
+                try await body(dbPool.makeSnapshotPool())
+            case .queue:
+                fatalError()
+            }
+        }
+    }
+}
+
+private func withDatabaseWriter(
+    _ kind: WriterKind,
+    _ body: (any DatabaseWriter) async throws -> Void
+) async throws {
+    switch kind {
+    case .queue:
+        try await body(DatabaseQueue())
+    case .pool:
+        try await withTemporaryDirectory { directoryURL in
+            try await body(DatabasePool(path: directoryURL.appending(path: "db.sqlite").path))
+        }
+    }
+}
+
+// MARK: - Non-Sendable inputs
+
+@Suite struct NonSendableInputTests {
     @Test func non_sendable_type_in_synchronous_database_access() throws {
         let dbQueue = try DatabaseQueue()
         let input = NonSendable(value: 0)
@@ -19,58 +86,58 @@ nonisolated private class NonSendable {
         #expect(input === output)
     }
     
-    // Does not compile.
-//    @Test func non_sendable_type_sent_to_databaseReader_read() async throws {
-//        let dbQueue = try DatabaseQueue()
-//        let nonSendable = NonSendable(value: 0)
-//        let value = try await dbQueue.read { _ in
-//            // error: capture of 'nonSendable' with non-Sendable type 'NonSendable' in a '@Sendable' closure
-//            nonSendable.value
-//        }
-//        #expect(value == 0)
-//    }
-//    
-    // Does not compile.
-//    @Test func non_sendable_type_sent_to_databaseReader_unsafeRead() async throws {
-//        let dbQueue = try DatabaseQueue()
-//        let nonSendable = NonSendable(value: 0)
-//        let value = try await dbQueue.unsafeRead { _ in
-//            // error: capture of 'nonSendable' with non-Sendable type 'NonSendable' in a '@Sendable' closure
-//            nonSendable.value
-//        }
-//        #expect(value == 0)
-//    }
-//    
-    // Does not compile.
-//    @Test func non_sendable_type_sent_to_databaseWriter_barrierWriteWithoutTransaction() async throws {
-//        let dbQueue = try DatabaseQueue()
-//        let nonSendable = NonSendable(value: 0)
-//        let value = try await dbQueue.barrierWriteWithoutTransaction { _ in
-//            // error: capture of 'nonSendable' with non-Sendable type 'NonSendable' in a '@Sendable' closure
-//            nonSendable.value
-//        }
-//        #expect(value == 0)
-//    }
-//    
-    // Does not compile.
-//    @Test func non_sendable_type_sent_to_databaseWriter_write() async throws {
-//        let dbQueue = try DatabaseQueue()
-//        let nonSendable = NonSendable(value: 0)
-//        let value = try await dbQueue.write { _ in
-//            // error: capture of 'nonSendable' with non-Sendable type 'NonSendable' in a '@Sendable' closure
-//            nonSendable.value
-//        }
-//        #expect(value == 0)
-//    }
-//    
-    // Does not compile.
-//    @Test func non_sendable_type_sent_to_databaseWriter_writeWithoutTransaction() async throws {
-//        let dbQueue = try DatabaseQueue()
-//        let nonSendable = NonSendable(value: 0)
-//        let value = try await dbQueue.writeWithoutTransaction { _ in
-//            // error: capture of 'nonSendable' with non-Sendable type 'NonSendable' in a '@Sendable' closure
-//            nonSendable.value
-//        }
-//        #expect(value == 0)
-//    }
+    @Test(arguments: ReaderKind.allCases)
+    func non_sendable_type_sent_to_databaseReader_read(kind: ReaderKind) async throws {
+        try await withDatabaseReader(kind) { reader in
+            let nonSendable = NonSendable(value: 0)
+            let value = try await reader.read { _ in
+                nonSendable.value
+            }
+            #expect(value == 0)
+        }
+    }
+    
+    @Test(arguments: ReaderKind.allCases)
+    func non_sendable_type_sent_to_databaseReader_unsafeRead(kind: ReaderKind) async throws {
+        try await withDatabaseReader(kind) { reader in
+            let nonSendable = NonSendable(value: 0)
+            let value = try await reader.unsafeRead { _ in
+                nonSendable.value
+            }
+            #expect(value == 0)
+        }
+    }
+    
+    @Test(arguments: WriterKind.allCases)
+    func non_sendable_type_sent_to_databaseWriter_barrierWriteWithoutTransaction(kind: WriterKind) async throws {
+        try await withDatabaseWriter(kind) { writer in
+            let nonSendable = NonSendable(value: 0)
+            let value = try await writer.barrierWriteWithoutTransaction { _ in
+                nonSendable.value
+            }
+            #expect(value == 0)
+        }
+    }
+    
+    @Test(arguments: WriterKind.allCases)
+    func non_sendable_type_sent_to_databaseWriter_write(kind: WriterKind) async throws {
+        try await withDatabaseWriter(kind) { writer in
+            let nonSendable = NonSendable(value: 0)
+            let value = try await writer.write { _ in
+                nonSendable.value
+            }
+            #expect(value == 0)
+        }
+    }
+    
+    @Test(arguments: WriterKind.allCases)
+    func non_sendable_type_sent_to_databaseWriter_writeWithoutTransaction(kind: WriterKind) async throws {
+        try await withDatabaseWriter(kind) { writer in
+            let nonSendable = NonSendable(value: 0)
+            let value = try await writer.writeWithoutTransaction { _ in
+                nonSendable.value
+            }
+            #expect(value == 0)
+        }
+    }
 }
