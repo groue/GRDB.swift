@@ -90,7 +90,7 @@ class ExternalSchemaChangeTests: GRDBTestCase {
         let dbQueue = try makeDatabaseQueue(filename: "test.sqlite")
         try setUpExternalColumnAddition(dbQueue)
         let expectation = self.expectation(description: "read")
-        try dbQueue.writeWithoutTransaction { _ in
+        dbQueue.writeWithoutTransaction { _ in
             dbQueue.spawnConcurrentRead { dbResult in
                 do {
                     let db = try dbResult.get()
