@@ -29,8 +29,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F3BA809A1CFB2F6F003DC1BA"
-               BuildableName = "GRDBCustomTests.xctest"
-               BlueprintName = "GRDBCustomTests"
+               BuildableName = "GRDBCustomSwift5Tests.xctest"
+               BlueprintName = "GRDBCustomSwift5Tests"
                ReferencedContainer = "container:GRDBCustom.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -49,8 +49,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F3BA809A1CFB2F6F003DC1BA"
-               BuildableName = "GRDBCustomTests.xctest"
-               BlueprintName = "GRDBCustomTests"
+               BuildableName = "GRDBCustomSwift5Tests.xctest"
+               BlueprintName = "GRDBCustomSwift5Tests"
                ReferencedContainer = "container:GRDBCustom.xcodeproj">
             </BuildableReference>
          </TestableReference>

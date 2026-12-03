@@ -97,7 +97,7 @@ let package = Package(
             name: "GRDBTestSupport",
             path: "Tests/GRDBTestSupport"),
         .testTarget(
-            name: "GRDBTests",
+            name: "GRDBSwift5Tests",
             dependencies: ["GRDB", "GRDBTestSupport"],
             resources: [
                 .copy("Betty.jpeg"),
@@ -107,7 +107,6 @@ let package = Package(
             ],
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
-                // Tests still use the Swift 5 language mode.
                 .swiftLanguageMode(.v5),
                 .enableUpcomingFeature("InferSendableFromCaptures"),
                 .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
