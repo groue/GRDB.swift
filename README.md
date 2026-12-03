@@ -4618,9 +4618,9 @@ See [SQLCipher 4.0.0 Release](https://www.zetetic.net/blog/2018/11/30/sqlcipher-
 
 ### Changing the Passphrase of an Encrypted Database
 
-**You can change the passphrase** of an already encrypted database. Change passphrase must be performed outside of a transaction.
+**You can change the passphrase** of an already encrypted database.
 
-When you use a [database queue](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasequeue), open the database with the old passphrase, and then apply the new passphrase:
+When you use a [database queue](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasequeue), open the database with the old passphrase, and then apply the new passphrase outside of a transaction:
 
 ```swift
 try dbQueue.barrierWriteWithoutTransaction { db in
