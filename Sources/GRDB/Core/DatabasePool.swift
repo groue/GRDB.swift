@@ -352,29 +352,29 @@ extension DatabasePool: DatabaseReader {
     }
     
     public func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
+        _ value: sending (Database) throws -> T
     ) async throws -> T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        return try await readerPool.get { reader in
-            try await reader.execute { db in
-               defer {
-                   // Commit or rollback, but make sure we leave the read-only transaction
-                   // (commit may fail with a CancellationError).
-                   do {
-                       try db.commit()
-                   } catch {
-                       try? db.rollback()
-                   }
-                   assert(!db.isInsideTransaction)
-               }
-               // The block isolation comes from the DEFERRED transaction.
-               try db.beginTransaction(.deferred)
-               try db.clearSchemaCacheIfNeeded()
-               return try value(db)
-           }
+        let (reader, releaseReader) = try await readerPool.get()
+        defer { releaseReader(.reuse) }
+        return try await reader.execute { db in
+            defer {
+                // Commit or rollback, but make sure we leave the read-only transaction
+                // (commit may fail with a CancellationError).
+                do {
+                    try db.commit()
+                } catch {
+                    try? db.rollback()
+                }
+                assert(!db.isInsideTransaction)
+            }
+            // The block isolation comes from the DEFERRED transaction.
+            try db.beginTransaction(.deferred)
+            try db.clearSchemaCacheIfNeeded()
+            return try value(db)
         }
     }
     
@@ -431,17 +431,17 @@ extension DatabasePool: DatabaseReader {
     }
     
     public func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
+        _ value: sending (Database) throws -> T
     ) async throws -> T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        return try await readerPool.get { reader in
-            try await reader.execute { db in
-                try db.clearSchemaCacheIfNeeded()
-                return try value(db)
-            }
+        let (reader, releaseReader) = try await readerPool.get()
+        defer { releaseReader(.reuse) }
+        return try await reader.execute { db in
+            try db.clearSchemaCacheIfNeeded()
+            return try value(db)
         }
     }
     
@@ -788,7 +788,7 @@ extension DatabasePool: DatabaseWriter {
     }
     
     public func writeWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
+        _ updates: sending (Database) throws -> T
     ) async throws -> T {
         try await writer.execute(updates)
     }
@@ -803,29 +803,24 @@ extension DatabasePool: DatabaseWriter {
     }
     
     public func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
+        _ updates: sending (Database) throws -> T
     ) async throws -> T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        // Pool.barrier does not support async calls (yet?).
-        // So we perform cancellation checks just as in
-        // the async version of SerializedDatabase.execute().
         let cancelMutex = Mutex<(@Sendable () -> Void)?>(nil)
-        return try await withTaskCancellationHandler {
+        try Task.checkCancellation()
+        return try await readerPool.barrier {
             try Task.checkCancellation()
-            return try await readerPool.barrier {
-                try Task.checkCancellation()
-                return try writer.sync { db in
-                    defer {
-                        cancelMutex.store(nil)
-                        db.uncancel()
-                    }
-                    cancelMutex.store(db.cancel)
-                    try Task.checkCancellation()
-                    return try updates(db)
+            return try writer.sync { db in
+                defer {
+                    cancelMutex.store(nil)
+                    db.uncancel()
                 }
+                cancelMutex.store(db.cancel)
+                try Task.checkCancellation()
+                return try updates(db)
             }
         } onCancel: {
             cancelMutex.withLock { $0?() }

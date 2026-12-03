@@ -22,6 +22,19 @@ actor DispatchQueueActor {
     func execute<T>(_ work: () throws -> T) rethrows -> T {
         try work()
     }
+
+    /// Executes `work`, and calls `onCancel` if the current task is
+    /// cancelled during its execution.
+    func execute<T: Sendable>(
+        _ work: () throws -> T,
+        onCancel: sending () -> Void
+    ) async rethrows -> T {
+        try await withTaskCancellationHandler {
+            try work()
+        } onCancel: {
+            onCancel()
+        }
+    }
 }
 
 private final class DispatchQueueExecutor: SerialExecutor {
