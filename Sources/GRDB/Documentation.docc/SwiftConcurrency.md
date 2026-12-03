@@ -46,40 +46,29 @@ The following sections describe, with more details, how GRDB interacts with Swif
 
 ### Shorthand Closure Notation
 
-In the Swift 5 language mode, the compiler emits a warning when a database access is written with the shorthand closure notation:
+Asynchronous database accesses do not support the shorthand closure notation, where a function such as `Player.fetchAll` is given instead of a closure:
 
 ```swift
-// Standard closure:
-let count = try await writer.read { db in
-    try Player.fetchCount(db)
-}
-
-// Shorthand notation:
-// ⚠️ Converting non-sendable function value to '@Sendable (Database) 
-// throws -> Int' may introduce data races.
-let count = try await writer.read(Player.fetchCount)
+// ⚠️ Compiler warning
+let players = try await writer.read(Player.fetchAll)
 ```
 
-**You can remove this warning** by enabling [SE-0418: Inferring `Sendable` for methods and key path literals](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0418-inferring-sendable-for-methods.md), as below:
+- In the Swift 6 language mode, the compiler selects the synchronous database access instead of the intended asynchronous one: the `await` has no effect, the code blocks the current thread, and the compiler emits the warning "No 'async' operations occur within 'await' expression".
+- In the Swift 5 language mode, the compiler emits the warning "Converting a value of type '(Database) throws -> [Player]' to type '(Database) throws -> sending [Player]' risks causing data races; this is an error in the Swift 6 language mode".
 
-- **Using Xcode**
+**To perform an asynchronous database access**, write a standard closure:
 
-    Set `SWIFT_UPCOMING_FEATURE_INFER_SENDABLE_FROM_CAPTURES` to `YES` in the build settings of your target.
+```swift
+let players = try await writer.read { db in
+    try Player.fetchAll(db)
+}
+```
 
-- **In a SwiftPM package manifest**
+Synchronous database accesses, written without `await`, support the shorthand closure notation:
 
-    Enable the `InferSendableFromCaptures` upcoming feature: 
-    
-    ```swift
-    .target(
-        name: "MyTarget",
-        swiftSettings: [
-            .enableUpcomingFeature("InferSendableFromCaptures")
-        ]
-    )
-    ```
-
-This language feature is not enabled by default, because it can potentially [affect source compatibility](https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/sourcecompatibility#Inferring-Sendable-for-methods-and-key-path-literals).
+```swift
+let players = try writer.read(Player.fetchAll)
+```
 
 ### Non-Sendable Configuration of Record Types
 
@@ -114,7 +103,7 @@ extension Player: FetchableRecord, PersistableRecord {
 
 ### Non-Sendable Record Types
 
-In the Swift 6 language mode, and in the Swift 5 language mode with strict concurrency checking, the compiler emits an error or a warning when the application reads, writes, or observes a non-[`Sendable`](https://developer.apple.com/documentation/swift/sendable) type.
+In the Swift 6 language mode, and in the Swift 5 language mode with strict concurrency checking, the compiler emits an error or a warning when the application reads or observes records of a non-[`Sendable`](https://developer.apple.com/documentation/swift/sendable) type.
 
 By default, Swift classes are not Sendable. They are not thread-safe. With GRDB, record classes will typically trigger compiler diagnostics:
 
@@ -128,15 +117,9 @@ final class Player: Codable, Identifiable {
 
 extension Player: FetchableRecord, PersistableRecord { }
 
-// ❌ Type 'Player' does not conform to the 'Sendable' protocol
+// ❌ Returning 'db' as a 'sending' result risks causing data races
 let player = try await writer.read { db in
     try Player.fetchOne(db, id: 42)
-}
-
-// ❌ Capture of 'player' with non-sendable type 'Player' in a `@Sendable` closure
-let player: Player
-try await writer.write { db in
-    try player.insert(db)
 }
 
 // ❌ Type 'Player' does not conform to the 'Sendable' protocol
@@ -216,7 +199,9 @@ Some people recommend avoiding long blocking jobs on the cooperative thread pool
 
 ```swift
 func fetchPlayers() async throws -> [Player] {
-    try await writer.read(Player.fetchAll)
+    try await writer.read { db in
+        try Player.fetchAll(db)
+    }
 }
 ```
 
@@ -225,7 +210,9 @@ But there are some scenarios where the compiler misses opportunities to use `awa
 ```swift
 Task {
     // The compiler does not spot the missing `await`
-    let players = try writer.read(Player.fetchAll)
+    let players = try writer.read { db in
+        try Player.fetchAll(db)
+    }
 }
 ```
 

@@ -7,6 +7,7 @@ Migrating From GRDB 7 to GRDB 8
 - [New requirements](#new-requirements)
 - [CocoaPods is no Longer Supported](#cocoapods-is-no-longer-supported)
 - [SQLCipher](#sqlcipher)
+- [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
 - [Cached Statements](#cached-statements)
 - [JSON User Info](#json-user-info)
 
@@ -36,6 +37,27 @@ GRDB 8 is no longer distributed with CocoaPods. Install it with the Swift Packag
 To use GRDB with SQLCipher, enable the `SQLCipher` trait of the GRDB package. There is no longer any need to fork GRDB. See [Encryption](../README.md#encryption).
 
 When GRDB uses SQLCipher, access SQLite C functions with `import SQLCipher` only. Importing `SQLite3` or `GRDBSQLite` can link the system SQLite next to SQLCipher, which creates undefined behavior.
+
+## Shorthand Closure Notation in Asynchronous Database Accesses
+
+If your application uses the shorthand closure notation in asynchronous database accesses, you must rewrite those accesses with standard closures:
+
+```swift
+// GRDB 7
+let players = try await writer.read(Player.fetchAll)
+
+// GRDB 8
+let players = try await writer.read { db in
+    try Player.fetchAll(db)
+}
+```
+
+To find the accesses to rewrite, look for these compiler warnings:
+
+- In the Swift 6 language mode, the compiler selects the synchronous database access instead of the intended asynchronous one, and emits the warning "No 'async' operations occur within 'await' expression".
+- In the Swift 5 language mode, the compiler emits the warning "Converting a value of type '(Database) throws -> [Player]' to type '(Database) throws -> sending [Player]' risks causing data races; this is an error in the Swift 6 language mode".
+
+Synchronous database accesses are not affected: `try writer.read(Player.fetchAll)` is still supported.
 
 ## Cached Statements
 
