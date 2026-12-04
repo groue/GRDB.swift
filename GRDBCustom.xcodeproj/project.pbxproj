@@ -102,7 +102,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
+		565F928B30C2F820009B685D /* GRDBTestSupportC */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupportC; sourceTree = "<group>"; };
 		56FF360A2FCC8CBA00E841A9 /* Sources/GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56FF36B42FCC8CBA00E841A9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
 		56FF3CD82FCC8D9600E841A9 /* GRDBSwift5Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift5Tests; sourceTree = "<group>"; };
 		6C4C1471D2FDF9FD118A4A88 /* GRDBSwift6ApproachableConcurrencyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift6ApproachableConcurrencyTests; sourceTree = "<group>"; };
@@ -165,12 +165,12 @@
 			isa = PBXGroup;
 			children = (
 				5614DEEE1BA9D6F9003163B3 /* Frameworks */,
-				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 				56FF3CD82FCC8D9600E841A9 /* GRDBSwift5Tests */,
 				6C4C1471D2FDF9FD118A4A88 /* GRDBSwift6ApproachableConcurrencyTests */,
 				CA4DBF2CD3C9B36548CD0E27 /* GRDBSwift6MainActorIsolationTests */,
 				8E9FCAC86BBBA0815D11605C /* GRDBSwift6Tests */,
-				56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */,
+				565F928B30C2F820009B685D /* GRDBTestSupportC */,
+				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -377,7 +377,7 @@
 				F3BA80A21CFB2F6F003DC1BA /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				56A1E0022FD0A00000ABCDEF /* GRDBTestSupport */,
+				565F928B30C2F820009B685D /* GRDBTestSupportC */,
 				56FF3CD82FCC8D9600E841A9 /* GRDBSwift5Tests */,
 			);
 			name = GRDBCustomSwift5Tests;

@@ -94,11 +94,11 @@ let package = Package(
                 .enableUpcomingFeature("InferIsolatedConformances"),
             ]),
         .target(
-            name: "GRDBTestSupport",
-            path: "Tests/GRDBTestSupport"),
+            name: "GRDBTestSupportC",
+            path: "Tests/GRDBTestSupportC"),
         .testTarget(
             name: "GRDBSwift5Tests",
-            dependencies: ["GRDB", "GRDBTestSupport"],
+            dependencies: ["GRDB", "GRDBTestSupportC"],
             resources: [
                 .copy("Betty.jpeg"),
                 .copy("Private/InflectionsTests.json"),

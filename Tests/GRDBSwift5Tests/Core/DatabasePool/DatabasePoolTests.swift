@@ -15,7 +15,7 @@ import SQLite3
 import XCTest
 import GRDB
 #if SWIFT_PACKAGE
-import GRDBTestSupport
+import GRDBTestSupportC
 #endif
 
 class DatabasePoolTests: GRDBTestCase {
