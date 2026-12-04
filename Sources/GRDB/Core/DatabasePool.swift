@@ -712,7 +712,7 @@ extension DatabasePool: DatabaseReader {
     /// - important: The `completion` argument is executed in a serial
     ///   dispatch queue, so make sure you use the transaction asynchronously.
     func asyncWALSnapshotTransaction(
-        _ completion: @escaping @Sendable (Result<WALSnapshotTransaction, Error>) -> Void
+        _ completion: sending @escaping (Result<WALSnapshotTransaction, Error>) -> Void
     ) {
         guard let readerPool else {
             completion(.failure(DatabaseError.connectionIsClosed()))

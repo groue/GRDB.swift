@@ -103,7 +103,9 @@ final class WALSnapshotTransaction: @unchecked Sendable {
     
     /// Schedules database operations for execution, and
     /// returns immediately.
-    func asyncRead(_ value: @escaping @Sendable (Result<Database, Error>) -> Void) {
+    func asyncRead(_ value: sending @escaping (Result<Database, Error>) -> Void) {
+        // Safe because `value` is sending, and called only once.
+        nonisolated(unsafe) let value = value
         databaseAccessMutex.withLock { databaseAccess in
             guard let databaseAccess else {
                 value(.failure(DatabaseError.snapshotIsLost()))
@@ -115,6 +117,7 @@ final class WALSnapshotTransaction: @unchecked Sendable {
                 // At least check if self was closed:
                 if self.databaseAccessMutex.load() == nil {
                     value(.failure(DatabaseError.snapshotIsLost()))
+                    return
                 }
                 value(.success(db))
             }
