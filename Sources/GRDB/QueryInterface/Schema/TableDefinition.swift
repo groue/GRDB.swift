@@ -65,8 +65,7 @@ public struct TableOptions: OptionSet, Sendable {
 ///
 /// ### Define Other Constraints
 ///
-/// - ``check(_:)-6u1za``
-/// - ``check(_:)-jpcg``
+/// - ``check(_:)``
 /// - ``check(sql:)``
 /// - ``constraint(literal:)``
 /// - ``constraint(sql:)``

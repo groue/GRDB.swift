@@ -152,11 +152,14 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **New**: Bump custom SQLite build to version 3.54.1
 - **New**: SQLCipher package trait by [@GeorgeElsham](https://github.com/GeorgeElsham) and [@groue](https://github.com/groue) in [#1902](https://github.com/groue/GRDB.swift/pull/1902)
 - **New**: `sum(_:orderBy:filter:)` and `total(_:orderBy:filter:)` are available with the system SQLite, from iOS 26, macOS 26, tvOS 26, watchOS 26, and visionOS 26.
+- **New**: Asynchronous database accesses accept `sending` closures and return `sending` results, instead of requiring `Sendable` closures and results. Some callback-based database accesses (with completion blocks) are improved in the same way (`asyncRead(_:)`, `asyncMigrate(_:completion:)`, `writePublisher(receiveOn:updates:thenRead:)`, etc.)
 - **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
 - **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
 - **Breaking Change**: Drop CocoaPods support
+- **Breaking Change**: In the Swift 5 language mode, the shorthand closure notation in asynchronous database accesses, such as `try await writer.read(Player.fetchAll)`, triggers a compiler warning, even when the `InferSendableFromCaptures` upcoming feature is enabled.
+- **Breaking Change**: `ValueObservation.removeDuplicates(by:)` requires a `Sendable` predicate.
 - **Breaking Change**: `FetchableRecord.databaseDecodingUserInfo` and `EncodableRecord.databaseEncodingUserInfo` are now declared as `[CodingUserInfoKey: any Sendable]`, as `JSONDecoder.userInfo` and `JSONEncoder.userInfo` are.
 - **Breaking Change**: Remove deprecated APIs
 

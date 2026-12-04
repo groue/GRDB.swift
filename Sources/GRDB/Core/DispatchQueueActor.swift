@@ -19,8 +19,23 @@ actor DispatchQueueActor {
         executor.asUnownedSerialExecutor()
     }
     
-    func execute<T>(_ work: () throws -> T) rethrows -> T {
+    func execute<T>(_ work: () throws -> sending T) rethrows -> sending T {
         try work()
+    }
+
+    /// Executes `work`, and calls `onCancel` if the current task is
+    /// cancelled during its execution.
+    func execute<T>(
+        _ work: () throws -> sending T,
+        onCancel: sending () -> Void
+    ) async rethrows -> sending T {
+        var result = Disconnected<T?>(nil)
+        try await withTaskCancellationHandler {
+            _ = try result.exchange(newValue: work())
+        } onCancel: {
+            onCancel()
+        }
+        return result.consume()!
     }
 }
 

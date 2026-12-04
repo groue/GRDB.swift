@@ -97,7 +97,7 @@ try dbQueue.write { db in
     }
     ```
 
-    See ``DatabaseReader/read(_:)-5mfwu`` and ``DatabaseWriter/write(_:)-4gnqx``.
+    See ``DatabaseReader/read(_:)-40k5v`` and ``DatabaseWriter/write(_:)-7mrav``.
     
     Note the identical method names: `read`, `write`. The async version is only available in async Swift functions.
     

@@ -86,7 +86,8 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
+		1D1937F0CDDDB96354EF407C /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
+		565F928630C2F80E009B685D /* GRDBTestSupportC */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupportC; sourceTree = "<group>"; };
 		56C883812FCC65300099DE9A /* Sources/GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56C8842B2FCC65300099DE9A /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
 		56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift5Tests; sourceTree = "<group>"; };
 		56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift6ApproachableConcurrencyTests; sourceTree = "<group>"; };
@@ -160,7 +161,8 @@
 				56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */,
 				56D0F20130C171E0004DBD2B /* GRDBSwift6MainActorIsolationTests */,
 				56D0F20630C171E0004DBD2B /* GRDBSwift6Tests */,
-				56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */,
+				1D1937F0CDDDB96354EF407C /* GRDBTestSupport */,
+				565F928630C2F80E009B685D /* GRDBTestSupportC */,
 				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 			);
 			path = Tests;
@@ -248,6 +250,7 @@
 				064B54476CF36B181327EDFC /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				1D1937F0CDDDB96354EF407C /* GRDBTestSupport */,
 				56D0F20630C171E0004DBD2B /* GRDBSwift6Tests */,
 			);
 			name = GRDBSwift6Tests;
@@ -269,6 +272,7 @@
 				56D0F20830C17218004DBD2B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				1D1937F0CDDDB96354EF407C /* GRDBTestSupport */,
 				56D0F1FC30C171E0004DBD2B /* GRDBSwift6ApproachableConcurrencyTests */,
 			);
 			name = GRDBSwift6ApproachableConcurrencyTests;
@@ -290,7 +294,7 @@
 				56E5D8001B4D422E00430942 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				56A1E0012FD0A00000ABCDEF /* GRDBTestSupport */,
+				565F928630C2F80E009B685D /* GRDBTestSupportC */,
 				56C887EB2FCC6B9A0099DE9A /* GRDBSwift5Tests */,
 			);
 			name = GRDBSwift5Tests;
@@ -312,6 +316,7 @@
 				F0D310A8491E14866D6C126A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				1D1937F0CDDDB96354EF407C /* GRDBTestSupport */,
 				56D0F20130C171E0004DBD2B /* GRDBSwift6MainActorIsolationTests */,
 			);
 			name = GRDBSwift6MainActorIsolationTests;

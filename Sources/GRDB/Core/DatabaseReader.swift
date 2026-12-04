@@ -22,14 +22,16 @@ import Dispatch
 /// ### Reading from the Database
 ///
 /// - ``read(_:)-3806d``
-/// - ``read(_:)-5mfwu``
+/// - ``read(_:)-40k5v``
+/// - ``read(_:)-5t1ik``
 /// - ``readPublisher(receiveOn:value:)``
 /// - ``asyncRead(_:)``
 ///
 /// ### Unsafe Methods
 ///
 /// - ``unsafeRead(_:)-5i7tf``
-/// - ``unsafeRead(_:)-90w0p``
+/// - ``unsafeRead(_:)-9e4ug``
+/// - ``unsafeRead(_:)-45db3``
 /// - ``unsafeReentrantRead(_:)``
 /// - ``asyncUnsafeRead(_:)``
 ///
@@ -213,9 +215,9 @@ public protocol DatabaseReader: AnyObject, Sendable {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `value`, or
     ///   `CancellationError` if the task is cancelled.
-    func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T
+    func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules read-only database operations for execution, and
     /// returns immediately.
@@ -244,7 +246,7 @@ public protocol DatabaseReader: AnyObject, Sendable {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the read access to the database.
     func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     )
     
     /// Executes database operations, and returns their result after they have
@@ -316,9 +318,9 @@ public protocol DatabaseReader: AnyObject, Sendable {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `value`, or
     ///   `CancellationError` if the task is cancelled.
-    func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T
+    func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules database operations for execution, and returns immediately.
     ///
@@ -352,7 +354,7 @@ public protocol DatabaseReader: AnyObject, Sendable {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the read access to the database.
     func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     )
     
     /// Executes database operations, and returns their result after they have
@@ -413,6 +415,63 @@ public protocol DatabaseReader: AnyObject, Sendable {
         scheduling scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable
+}
+
+extension DatabaseReader {
+    
+    // MARK: - Asynchronous Database Access
+    
+    /// Executes read-only database operations, and returns their `Sendable`
+    /// result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let players = try await reader.read(Player.fetchAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseReader/read(_:)-40k5v``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter value: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `value`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func read<T: Sendable>(
+        _ value: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await read { db in try value(db) }
+    }
+    
+    /// Executes database operations, and returns their `Sendable` result
+    /// after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let players = try await reader.unsafeRead(Player.fetchAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseReader/unsafeRead(_:)-9e4ug``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter value: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `value`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func unsafeRead<T: Sendable>(
+        _ value: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await unsafeRead { db in try value(db) }
+    }
 }
 
 extension DatabaseReader {
@@ -648,14 +707,14 @@ extension AnyDatabaseReader: DatabaseReader {
         try base.read(value)
     }
     
-    public func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.read(value)
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncRead(value)
     }
@@ -664,14 +723,14 @@ extension AnyDatabaseReader: DatabaseReader {
         try base.unsafeRead(value)
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.unsafeRead(value)
     }
     
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncUnsafeRead(value)
     }
@@ -743,7 +802,7 @@ extension DatabaseSnapshotReader {
     
     // There is no such thing as an unsafe access to a snapshot.
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         asyncRead(value)
     }

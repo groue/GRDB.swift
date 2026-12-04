@@ -22,18 +22,21 @@ import Dispatch
 /// ### Writing into the Database
 ///
 /// - ``write(_:)-76inz``
+/// - ``write(_:)-7mrav``
 /// - ``write(_:)-4gnqx``
 /// - ``writePublisher(receiveOn:updates:)``
 /// - ``writePublisher(receiveOn:updates:thenRead:)``
 /// - ``writeWithoutTransaction(_:)-4qh1w``
-/// - ``writeWithoutTransaction(_:)-18zhj``
+/// - ``writeWithoutTransaction(_:)-7oqlh``
+/// - ``writeWithoutTransaction(_:)-1b250``
 /// - ``asyncWrite(_:completion:)``
 /// - ``asyncWriteWithoutTransaction(_:)``
 ///
 /// ### Exclusive Access to the Database
 ///
 /// - ``barrierWriteWithoutTransaction(_:)-280j1``
-/// - ``barrierWriteWithoutTransaction(_:)-11q6c``
+/// - ``barrierWriteWithoutTransaction(_:)-5u7gc``
+/// - ``barrierWriteWithoutTransaction(_:)-1dvaq``
 /// - ``asyncBarrierWriteWithoutTransaction(_:)``
 ///
 /// ### Reading from the Latest Committed Database State
@@ -128,9 +131,9 @@ public protocol DatabaseWriter: DatabaseReader {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
-    func writeWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T
+    func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Executes database operations, and returns their result after they have
     /// finished executing.
@@ -210,9 +213,9 @@ public protocol DatabaseWriter: DatabaseReader {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
-    func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T
+    func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T
     
     /// Schedules database operations for execution, and returns immediately.
     ///
@@ -254,7 +257,7 @@ public protocol DatabaseWriter: DatabaseReader {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the barrier access to the database.
     func asyncBarrierWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ updates: sending @escaping (Result<Database, Error>) -> Void
     )
     
     /// Schedules database operations for execution, and returns immediately.
@@ -288,7 +291,7 @@ public protocol DatabaseWriter: DatabaseReader {
     ///
     /// - parameter updates: A closure which accesses the database.
     func asyncWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Database) -> Void
+        _ updates: sending @escaping (Database) -> Void
     )
     
     /// Executes database operations, and returns their result after they have
@@ -372,7 +375,7 @@ public protocol DatabaseWriter: DatabaseReader {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the read access to the database.
     func spawnConcurrentRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     )
 }
 
@@ -459,8 +462,8 @@ extension DatabaseWriter {
     /// - parameter updates: A closure which accesses the database.
     /// - parameter completion: A closure called with the transaction result.
     public func asyncWrite<T>(
-        _ updates: @escaping @Sendable (Database) throws -> T,
-        completion: @escaping @Sendable (Database, Result<T, Error>) -> Void
+        _ updates: sending @escaping (Database) throws -> T,
+        completion: sending @escaping (Database, Result<T, Error>) -> Void
     ) {
         asyncWriteWithoutTransaction { db in
             do {
@@ -608,17 +611,97 @@ extension DatabaseWriter {
     /// - throws: Any ``DatabaseError`` that happens while establishing the
     ///   database access, or the error thrown by `updates`, or
     ///   `CancellationError` if the task is cancelled.
+    public func write<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
+        try await writeWithoutTransaction { db in
+            var result = Disconnected<T?>(nil)
+            try db.inTransaction {
+                try result.exchange(newValue: updates(db))
+                return .commit
+            }
+            return result.consume()!
+        }
+    }
+    
+    /// Executes database operations wrapped in a transaction, and returns
+    /// their `Sendable` result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.deleteAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let deletedCount = try await writer.write(Player.deleteAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/write(_:)-7mrav``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
     public func write<T: Sendable>(
         _ updates: @Sendable (Database) throws -> T
     ) async throws -> T {
-        try await writeWithoutTransaction { db in
-            var result: T?
-            try db.inTransaction {
-                result = try updates(db)
-                return .commit
-            }
-            return result!
-        }
+        try await write { db in try updates(db) }
+    }
+    
+    /// Executes database operations outside of any transaction, and returns
+    /// their `Sendable` result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchCount` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let count = try await writer.writeWithoutTransaction(Player.fetchCount)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/writeWithoutTransaction(_:)-7oqlh``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func writeWithoutTransaction<T: Sendable>(
+        _ updates: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await writeWithoutTransaction { db in try updates(db) }
+    }
+    
+    /// Executes database operations with exclusive access to the database,
+    /// and returns their `Sendable` result after they have
+    /// finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchCount` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let count = try await writer.barrierWriteWithoutTransaction(
+    ///     Player.fetchCount)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/barrierWriteWithoutTransaction(_:)-5u7gc``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func barrierWriteWithoutTransaction<T: Sendable>(
+        _ updates: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await barrierWriteWithoutTransaction { db in try updates(db) }
     }
     
     /// Erase the database: delete all content, drop all tables, etc.
@@ -690,6 +773,22 @@ extension DatabaseWriter {
         receiveOn scheduler: some Combine.Scheduler = DispatchQueue.main,
         updates: @escaping @Sendable (Database) throws -> Output
     ) -> DatabasePublishers.Write<Output> {
+        // `updates` is Sendable, and not `sending`, because `Output` is
+        // not `sending`: a `sending` closure could return a non-Sendable
+        // value it has captured. Such a value would be published to all
+        // subscriptions, and race with the next execution of `updates` on
+        // the writer dispatch queue.
+        //
+        // `Output` is not `sending` because otherwise users could not
+        // publish non-Sendable records fetched from the database (region
+        // isolation ties them to the `db` argument).
+        //
+        // The price is a possible data race when `updates` returns a
+        // non-Sendable value that the database connection keeps alive
+        // across calls, such as a cached statement: a subscriber could
+        // use it while another subscription executes `updates`. This never
+        // happens in practice, because people do not publish values that
+        // contain the database instance.
         OnDemandFuture { fulfill in
             self.asyncWrite(updates, completion: { _, result in
                 fulfill(result)
@@ -749,25 +848,29 @@ extension DatabaseWriter {
     /// - parameter scheduler: A Combine Scheduler.
     /// - parameter updates: A closure which writes in the database.
     /// - parameter value: A closure which reads from the database.
-    public func writePublisher<T: Sendable, Output>(
+    public func writePublisher<T, Output>(
         receiveOn scheduler: some Combine.Scheduler = DispatchQueue.main,
-        updates: @escaping @Sendable (Database) throws -> T,
+        updates: sending @escaping (Database) throws -> sending T,
         thenRead value: @escaping @Sendable (Database, T) throws -> Output
     ) -> DatabasePublishers.Write<Output> {
-        OnDemandFuture { fulfill in
+        // Safe because `updates` is sending, and only called from the
+        // writer dispatch queue (once per subscription, serially).
+        nonisolated(unsafe) let updates = updates
+        return OnDemandFuture { fulfill in
             self.asyncWriteWithoutTransaction { db in
-                var updatesValue: T?
+                var result = Disconnected<T?>(nil)
                 do {
                     try db.inTransaction {
-                        updatesValue = try updates(db)
+                        try result.exchange(newValue: updates(db))
                         return .commit
                     }
                 } catch {
                     fulfill(.failure(error))
                     return
                 }
-                self.spawnConcurrentRead { [updatesValue] dbResult in
-                    fulfill(dbResult.flatMap { db in Result { try value(db, updatesValue!) } })
+                let updatesValue = result.consume()!
+                self.spawnConcurrentRead { dbResult in
+                    fulfill(dbResult.flatMap { db in Result { try value(db, updatesValue) } })
                 }
             }
         }
@@ -838,14 +941,14 @@ extension AnyDatabaseWriter: DatabaseReader {
         try base.read(value)
     }
     
-    public func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.read(value)
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncRead(value)
     }
@@ -854,14 +957,14 @@ extension AnyDatabaseWriter: DatabaseReader {
         try base.unsafeRead(value)
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.unsafeRead(value)
     }
     
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncUnsafeRead(value)
     }
@@ -887,9 +990,9 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try base.writeWithoutTransaction(updates)
     }
     
-    public func writeWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.writeWithoutTransaction(updates)
     }
 
@@ -897,20 +1000,20 @@ extension AnyDatabaseWriter: DatabaseWriter {
         try base.barrierWriteWithoutTransaction(updates)
     }
     
-    public func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await base.barrierWriteWithoutTransaction(updates)
     }
     
     public func asyncBarrierWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ updates: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncBarrierWriteWithoutTransaction(updates)
     }
     
     public func asyncWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Database) -> Void
+        _ updates: sending @escaping (Database) -> Void
     ) {
         base.asyncWriteWithoutTransaction(updates)
     }
@@ -920,7 +1023,7 @@ extension AnyDatabaseWriter: DatabaseWriter {
     }
     
     public func spawnConcurrentRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.spawnConcurrentRead(value)
     }

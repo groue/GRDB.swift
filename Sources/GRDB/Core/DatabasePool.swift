@@ -351,41 +351,43 @@ extension DatabasePool: DatabaseReader {
         }
     }
     
-    public func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        return try await readerPool.get { reader in
-            try await reader.execute { db in
-               defer {
-                   // Commit or rollback, but make sure we leave the read-only transaction
-                   // (commit may fail with a CancellationError).
-                   do {
-                       try db.commit()
-                   } catch {
-                       try? db.rollback()
-                   }
-                   assert(!db.isInsideTransaction)
-               }
-               // The block isolation comes from the DEFERRED transaction.
-               try db.beginTransaction(.deferred)
-               try db.clearSchemaCacheIfNeeded()
-               return try value(db)
-           }
+        let (reader, releaseReader) = try await readerPool.get()
+        defer { releaseReader(.reuse) }
+        return try await reader.execute { db in
+            defer {
+                // Commit or rollback, but make sure we leave the read-only transaction
+                // (commit may fail with a CancellationError).
+                do {
+                    try db.commit()
+                } catch {
+                    try? db.rollback()
+                }
+                assert(!db.isInsideTransaction)
+            }
+            // The block isolation comes from the DEFERRED transaction.
+            try db.beginTransaction(.deferred)
+            try db.clearSchemaCacheIfNeeded()
+            return try value(db)
         }
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         guard let readerPool else {
             value(.failure(DatabaseError.connectionIsClosed()))
             return
         }
         
+        // Safe because `value` is sending, and called only once.
+        nonisolated(unsafe) let value = value
         readerPool.asyncGet { result in
             do {
                 let (reader, releaseReader) = try result.get()
@@ -430,29 +432,31 @@ extension DatabasePool: DatabaseReader {
         }
     }
     
-    public func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        return try await readerPool.get { reader in
-            try await reader.execute { db in
-                try db.clearSchemaCacheIfNeeded()
-                return try value(db)
-            }
+        let (reader, releaseReader) = try await readerPool.get()
+        defer { releaseReader(.reuse) }
+        return try await reader.execute { db in
+            try db.clearSchemaCacheIfNeeded()
+            return try value(db)
         }
     }
     
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         guard let readerPool else {
             value(.failure(DatabaseError.connectionIsClosed()))
             return
         }
         
+        // Safe because `value` is sending, and called only once.
+        nonisolated(unsafe) let value = value
         readerPool.asyncGet { result in
             do {
                 let (reader, releaseReader) = try result.get()
@@ -493,7 +497,7 @@ extension DatabasePool: DatabaseReader {
     }
     
     public func spawnConcurrentRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         asyncConcurrentRead(value)
     }
@@ -536,7 +540,7 @@ extension DatabasePool: DatabaseReader {
     ///
     /// - parameter value: A function that accesses the database.
     public func asyncConcurrentRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         // Check that we're on the writer queue...
         writer.execute { db in
@@ -708,7 +712,7 @@ extension DatabasePool: DatabaseReader {
     /// - important: The `completion` argument is executed in a serial
     ///   dispatch queue, so make sure you use the transaction asynchronously.
     func asyncWALSnapshotTransaction(
-        _ completion: @escaping @Sendable (Result<WALSnapshotTransaction, Error>) -> Void
+        _ completion: sending @escaping (Result<WALSnapshotTransaction, Error>) -> Void
     ) {
         guard let readerPool else {
             completion(.failure(DatabaseError.connectionIsClosed()))
@@ -787,9 +791,9 @@ extension DatabasePool: DatabaseWriter {
         try writer.sync(updates)
     }
     
-    public func writeWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func writeWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await writer.execute(updates)
     }
     
@@ -802,38 +806,35 @@ extension DatabasePool: DatabaseWriter {
         }
     }
     
-    public func barrierWriteWithoutTransaction<T: Sendable>(
-        _ updates: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func barrierWriteWithoutTransaction<T>(
+        _ updates: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
         
-        // Pool.barrier does not support async calls (yet?).
-        // So we perform cancellation checks just as in
-        // the async version of SerializedDatabase.execute().
         let cancelMutex = Mutex<(@Sendable () -> Void)?>(nil)
-        return try await withTaskCancellationHandler {
+        try Task.checkCancellation()
+        return try await readerPool.barrier {
             try Task.checkCancellation()
-            return try await readerPool.barrier {
-                try Task.checkCancellation()
-                return try writer.sync { db in
-                    defer {
-                        cancelMutex.store(nil)
-                        db.uncancel()
-                    }
-                    cancelMutex.store(db.cancel)
-                    try Task.checkCancellation()
-                    return try updates(db)
+            var result = Disconnected<T?>(nil)
+            try writer.sync { db in
+                defer {
+                    cancelMutex.store(nil)
+                    db.uncancel()
                 }
+                cancelMutex.store(db.cancel)
+                try Task.checkCancellation()
+                try result.exchange(newValue: updates(db))
             }
+            return result.consume()!
         } onCancel: {
             cancelMutex.withLock { $0?() }
         }
     }
     
     public func asyncBarrierWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ updates: sending @escaping (Result<Database, Error>) -> Void
     ) {
         guard let readerPool else {
             updates(.failure(DatabaseError.connectionIsClosed()))
@@ -889,7 +890,7 @@ extension DatabasePool: DatabaseWriter {
     }
     
     public func asyncWriteWithoutTransaction(
-        _ updates: @escaping @Sendable (Database) -> Void
+        _ updates: sending @escaping (Database) -> Void
     ) {
         writer.async(updates)
     }

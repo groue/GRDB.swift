@@ -7,6 +7,8 @@ Migrating From GRDB 7 to GRDB 8
 - [New requirements](#new-requirements)
 - [CocoaPods is no Longer Supported](#cocoapods-is-no-longer-supported)
 - [SQLCipher](#sqlcipher)
+- [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
+- [Removing Duplicate Observed Values](#removing-duplicate-observed-values)
 - [Cached Statements](#cached-statements)
 - [JSON User Info](#json-user-info)
 
@@ -36,6 +38,37 @@ GRDB 8 is no longer distributed with CocoaPods. Install it with the Swift Packag
 To use GRDB with SQLCipher, enable the `SQLCipher` trait of the GRDB package. There is no longer any need to fork GRDB. See [Encryption](../README.md#encryption).
 
 When GRDB uses SQLCipher, access SQLite C functions with `import SQLCipher` only. Importing `SQLite3` or `GRDBSQLite` can link the system SQLite next to SQLCipher, which creates undefined behavior.
+
+## Shorthand Closure Notation in Asynchronous Database Accesses
+
+In applications compiled in the Swift 5 language mode, an asynchronous database access that uses the shorthand closure notation triggers a compiler warning with GRDB 8:
+
+```swift
+// GRDB 8, application in Swift 5 language mode
+// ⚠️ Converting a value of type '(Database) throws -> [Player]' to
+// type '(Database) throws -> sending [Player]' risks causing
+// data races; this is an error in the Swift 6 language mode
+let players = try await dbQueue.read(Player.fetchAll)
+```
+
+Fix this warning by writing a regular closure:
+
+```swift
+// GRDB 8, application in Swift 5 language mode
+let players = try await dbQueue.read { db in
+    try Player.fetchAll(db)
+}
+```
+
+Applications compiled in the Swift 6 language mode do not need to adapt their usages of the shorthand closure notation.
+
+Synchronous database accesses are not affected, and still accept the shorthand closure notation in all language modes.
+
+## Removing Duplicate Observed Values
+
+The `ValueObservation.removeDuplicates(by:)` method now requires a `Sendable` predicate closure. If the compiler reports that your predicate is not `Sendable`, make it `Sendable`, for example by capturing only `Sendable` values.
+
+`ValueObservation.removeDuplicates()`, which compares `Equatable` values, is not affected.
 
 ## Cached Statements
 

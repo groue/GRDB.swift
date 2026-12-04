@@ -297,9 +297,9 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
         }
     }
     
-    public func read<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func read<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
@@ -311,22 +311,34 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
             releaseReader(readerCompletion ?? .reuse)
         }
         let (result, completion) = try await reader.execute { db in
-            let result = Result { try value(db) }
+            let result: Result<T, any Error>
+            do {
+                result = try .success(value(db))
+            } catch {
+                result = .failure(error)
+            }
             let completion = poolCompletion(db)
             return (result, completion)
         }
         readerCompletion = completion
-        return try result.get()
+        switch result {
+        case let .success(output):
+            return output
+        case let .failure(error):
+            throw error
+        }
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         guard let readerPool else {
             value(.failure(DatabaseError.connectionIsClosed()))
             return
         }
         
+        // Safe because `value` is sending, and called only once.
+        nonisolated(unsafe) let value = value
         readerPool.asyncGet { result in
             do {
                 let (reader, releaseReader) = try result.get()
@@ -345,9 +357,9 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
     // We can't provide this as a default implementation in
     // `DatabaseSnapshotReader`,  because of
     // <https://github.com/apple/swift/issues/74469>.
-    public func unsafeRead<T: Sendable>(
-        _ value: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    public func unsafeRead<T>(
+        _ value: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         try await read(value)
     }
     

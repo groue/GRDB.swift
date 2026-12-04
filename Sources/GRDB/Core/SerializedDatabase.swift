@@ -228,7 +228,10 @@ final class SerializedDatabase {
     }
     
     /// Schedules database operations for execution, and returns immediately.
-    func async(_ block: @escaping @Sendable (Database) -> Void) {
+    func async(_ block: sending @escaping (Database) -> Void) {
+        // The block is `sending`, and executed only once: it is safe to
+        // execute it on the database dispatch queue.
+        nonisolated(unsafe) let block = block
         queue.async {
             block(self.db)
             self.preconditionNoUnsafeTransactionLeft(self.db)
@@ -249,21 +252,19 @@ final class SerializedDatabase {
     }
     
     /// Asynchronously executes the block.
-    func execute<T: Sendable>(
-        _ block: @Sendable (Database) throws -> T
-    ) async throws -> T {
+    func execute<T>(
+        _ block: sending (Database) throws -> sending T
+    ) async throws -> sending T {
         let cancelMutex = Mutex<(@Sendable () -> Void)?>(nil)
-        return try await withTaskCancellationHandler {
-            try await actor.execute {
-                defer {
-                    cancelMutex.store(nil)
-                    db.uncancel()
-                    preconditionNoUnsafeTransactionLeft(db)
-                }
-                cancelMutex.store(db.cancel)
-                try Task.checkCancellation()
-                return try block(db)
+        return try await actor.execute {
+            defer {
+                cancelMutex.store(nil)
+                db.uncancel()
+                preconditionNoUnsafeTransactionLeft(db)
             }
+            cancelMutex.store(db.cancel)
+            try Task.checkCancellation()
+            return try block(db)
         } onCancel: {
             cancelMutex.withLock { $0?() }
         }

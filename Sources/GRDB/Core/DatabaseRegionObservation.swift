@@ -86,8 +86,8 @@ extension DatabaseRegionObservation {
     @preconcurrency // For RxGRDB, see <https://github.com/RxSwiftCommunity/RxGRDB/issues/72#issuecomment-2631125658>
     public func start(
         in writer: any DatabaseWriter,
-        onError: @escaping @Sendable (Error) -> Void,
-        onChange: @escaping @Sendable (Database) -> Void)
+        onError: sending @escaping (Error) -> Void,
+        onChange: sending @escaping (Database) -> Void)
     -> AnyDatabaseCancellable
     {
         let stateMutex = Mutex(ObservationState.pending)
@@ -148,10 +148,10 @@ extension DatabaseRegionObservation {
 
 private class DatabaseRegionObserver: TransactionObserver {
     let region: DatabaseRegion
-    let onChange: @Sendable (Database) -> Void
+    let onChange: (Database) -> Void
     var isChanged = false
     
-    init(region: DatabaseRegion, onChange: @escaping @Sendable (Database) -> Void) {
+    init(region: DatabaseRegion, onChange: @escaping (Database) -> Void) {
         self.region = region
         self.onChange = onChange
     }
