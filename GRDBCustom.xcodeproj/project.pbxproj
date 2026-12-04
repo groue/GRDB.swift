@@ -102,6 +102,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		3C9247A9B16595411751F740 /* GRDBTestSupport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupport; sourceTree = "<group>"; };
 		565F928B30C2F820009B685D /* GRDBTestSupportC */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBTestSupportC; sourceTree = "<group>"; };
 		56FF360A2FCC8CBA00E841A9 /* Sources/GRDB */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (56FF36B42FCC8CBA00E841A9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources/GRDB; sourceTree = "<group>"; };
 		56FF3CD82FCC8D9600E841A9 /* GRDBSwift5Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GRDBSwift5Tests; sourceTree = "<group>"; };
@@ -169,6 +170,7 @@
 				6C4C1471D2FDF9FD118A4A88 /* GRDBSwift6ApproachableConcurrencyTests */,
 				CA4DBF2CD3C9B36548CD0E27 /* GRDBSwift6MainActorIsolationTests */,
 				8E9FCAC86BBBA0815D11605C /* GRDBSwift6Tests */,
+				3C9247A9B16595411751F740 /* GRDBTestSupport */,
 				565F928B30C2F820009B685D /* GRDBTestSupportC */,
 				DC37740319C8CBB3004FCF85 /* Supporting Files */,
 			);
@@ -290,6 +292,7 @@
 				D7F44CA5E3DF0445555A67AD /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				3C9247A9B16595411751F740 /* GRDBTestSupport */,
 				CA4DBF2CD3C9B36548CD0E27 /* GRDBSwift6MainActorIsolationTests */,
 			);
 			name = GRDBCustomSwift6MainActorIsolationTests;
@@ -311,6 +314,7 @@
 				91A130C334C256F66E3035BE /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				3C9247A9B16595411751F740 /* GRDBTestSupport */,
 				8E9FCAC86BBBA0815D11605C /* GRDBSwift6Tests */,
 			);
 			name = GRDBCustomSwift6Tests;
@@ -332,6 +336,7 @@
 				910B2E4620DF4C75AB752E6B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				3C9247A9B16595411751F740 /* GRDBTestSupport */,
 				6C4C1471D2FDF9FD118A4A88 /* GRDBSwift6ApproachableConcurrencyTests */,
 			);
 			name = GRDBCustomSwift6ApproachableConcurrencyTests;

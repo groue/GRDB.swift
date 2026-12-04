@@ -94,8 +94,18 @@ let package = Package(
                 .enableUpcomingFeature("InferIsolatedConformances"),
             ]),
         .target(
+            name: "GRDBTestSupport",
+            dependencies: ["GRDB"],
+            path: "Tests/GRDBTestSupport",
+            cSettings: cSettings,
+            swiftSettings: swiftSettings + [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ],
+        ),
+        .target(
             name: "GRDBTestSupportC",
-            path: "Tests/GRDBTestSupportC"),
+            path: "Tests/GRDBTestSupportC",
+        ),
         .testTarget(
             name: "GRDBSwift5Tests",
             dependencies: ["GRDB", "GRDBTestSupportC"],
@@ -114,7 +124,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GRDBSwift6ApproachableConcurrencyTests",
-            dependencies: ["GRDB"],
+            dependencies: ["GRDB", "GRDBTestSupport"],
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
                 .enableUpcomingFeature("ApproachableConcurrency"),
@@ -122,7 +132,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GRDBSwift6MainActorIsolationTests",
-            dependencies: ["GRDB"],
+            dependencies: ["GRDB", "GRDBTestSupport"],
             cSettings: cSettings,
             swiftSettings: swiftSettings + [
                 .defaultIsolation(MainActor.self),
@@ -131,7 +141,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GRDBSwift6Tests",
-            dependencies: ["GRDB"],
+            dependencies: ["GRDB", "GRDBTestSupport"],
             cSettings: cSettings,
             swiftSettings: swiftSettings,
         ),
