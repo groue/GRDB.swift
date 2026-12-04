@@ -6,21 +6,12 @@ extension ValueObservation {
     ///   equivalent, for purposes of filtering. Return true from this closure
     ///   to indicate that the second element is a duplicate of the first.
     public func removeDuplicates(
-        by predicate: sending @escaping (Reducer.Value, Reducer.Value) -> Bool
+        by predicate: @escaping @Sendable (Reducer.Value, Reducer.Value) -> Bool
     ) -> ValueObservation<ValueReducers.RemoveDuplicates<Reducer>> {
-        // The predicate is marked `sending`, which allows us to statically
-        // determine that it will have no other uses after this call.
-        // (according to <https://github.com/swiftlang/swift-evolution/blob/main/proposals/0433-mutex.md#interactions-with-swift-concurrency>)
-        //
-        // And because `predicate` will only be used serially, in the
-        // reducer queue of `ValueObservation` observers, we can say that
-        // this is safe.
-        //
-        // Anyway if we would not accept non-sendable closures, we could
-        // not deal with `Equatable.==`...
-        nonisolated(unsafe) let predicate = predicate
-        
-        return mapReducer { ValueReducers.RemoveDuplicates($0, predicate: predicate) }
+        // The predicate must be Sendable, because it is shared by all
+        // observations started from the returned `ValueObservation`, and
+        // those observations can run concurrently.
+        mapReducer { ValueReducers.RemoveDuplicates($0, predicate: predicate) }
     }
 }
 
@@ -70,7 +61,7 @@ extension ValueObservation where Reducer.Value: Equatable {
     public func removeDuplicates()
     -> ValueObservation<ValueReducers.RemoveDuplicates<Reducer>>
     {
-        mapReducer { ValueReducers.RemoveDuplicates($0, predicate: ==) }
+        mapReducer { base in ValueReducers.RemoveDuplicates(base, predicate: { $0 == $1 }) }
     }
 }
 
@@ -82,9 +73,9 @@ extension ValueReducers {
     public struct RemoveDuplicates<Base: ValueReducer>: ValueReducer {
         private var base: Base
         private var previousValue: Base.Value?
-        private var predicate: (Base.Value, Base.Value) -> Bool
+        private var predicate: @Sendable (Base.Value, Base.Value) -> Bool
         
-        init(_ base: Base, predicate: @escaping (Base.Value, Base.Value) -> Bool) {
+        init(_ base: Base, predicate: @escaping @Sendable (Base.Value, Base.Value) -> Bool) {
             self.base = base
             self.predicate = predicate
         }

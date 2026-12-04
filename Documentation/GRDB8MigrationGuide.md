@@ -8,6 +8,7 @@ Migrating From GRDB 7 to GRDB 8
 - [CocoaPods is no Longer Supported](#cocoapods-is-no-longer-supported)
 - [SQLCipher](#sqlcipher)
 - [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
+- [Removing Duplicate Observed Values](#removing-duplicate-observed-values)
 - [Cached Statements](#cached-statements)
 - [JSON User Info](#json-user-info)
 
@@ -58,6 +59,12 @@ To find the accesses to rewrite, look for these compiler warnings:
 - In the Swift 5 language mode, the compiler emits the warning "Converting a value of type '(Database) throws -> [Player]' to type '(Database) throws -> sending [Player]' risks causing data races; this is an error in the Swift 6 language mode".
 
 Synchronous database accesses are not affected: `try writer.read(Player.fetchAll)` is still supported.
+
+## Removing Duplicate Observed Values
+
+The `ValueObservation.removeDuplicates(by:)` method now requires a `Sendable` predicate closure. If the compiler reports that your predicate is not `Sendable`, make it `Sendable`, for example by capturing only `Sendable` values.
+
+`ValueObservation.removeDuplicates()`, which compares `Equatable` values, is not affected.
 
 ## Cached Statements
 
