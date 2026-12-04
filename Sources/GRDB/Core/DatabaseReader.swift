@@ -23,6 +23,7 @@ import Dispatch
 ///
 /// - ``read(_:)-3806d``
 /// - ``read(_:)-40k5v``
+/// - ``read(_:)-5t1ik``
 /// - ``readPublisher(receiveOn:value:)``
 /// - ``asyncRead(_:)``
 ///
@@ -30,6 +31,7 @@ import Dispatch
 ///
 /// - ``unsafeRead(_:)-5i7tf``
 /// - ``unsafeRead(_:)-9e4ug``
+/// - ``unsafeRead(_:)-45db3``
 /// - ``unsafeReentrantRead(_:)``
 /// - ``asyncUnsafeRead(_:)``
 ///
@@ -413,6 +415,63 @@ public protocol DatabaseReader: AnyObject, Sendable {
         scheduling scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable
+}
+
+extension DatabaseReader {
+    
+    // MARK: - Asynchronous Database Access
+    
+    /// Executes read-only database operations, and returns their `Sendable`
+    /// result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let players = try await reader.read(Player.fetchAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseReader/read(_:)-40k5v``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter value: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `value`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func read<T: Sendable>(
+        _ value: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await read { db in try value(db) }
+    }
+    
+    /// Executes database operations, and returns their `Sendable` result
+    /// after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let players = try await reader.unsafeRead(Player.fetchAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseReader/unsafeRead(_:)-9e4ug``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter value: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `value`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func unsafeRead<T: Sendable>(
+        _ value: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await unsafeRead { db in try value(db) }
+    }
 }
 
 extension DatabaseReader {

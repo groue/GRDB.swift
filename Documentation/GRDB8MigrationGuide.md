@@ -41,24 +41,28 @@ When GRDB uses SQLCipher, access SQLite C functions with `import SQLCipher` only
 
 ## Shorthand Closure Notation in Asynchronous Database Accesses
 
-If your application uses the shorthand closure notation in asynchronous database accesses, you must rewrite those accesses with standard closures:
+In applications compiled in the Swift 5 language mode, an asynchronous database access that uses the shorthand closure notation triggers a compiler warning with GRDB 8:
 
 ```swift
-// GRDB 7
-let players = try await writer.read(Player.fetchAll)
+// GRDB 8, application in Swift 5 language mode
+// ⚠️ Converting a value of type '(Database) throws -> [Player]' to
+// type '(Database) throws -> sending [Player]' risks causing
+// data races; this is an error in the Swift 6 language mode
+let players = try await dbQueue.read(Player.fetchAll)
+```
 
-// GRDB 8
-let players = try await writer.read { db in
+Fix this warning by writing a regular closure:
+
+```swift
+// GRDB 8, application in Swift 5 language mode
+let players = try await dbQueue.read { db in
     try Player.fetchAll(db)
 }
 ```
 
-To find the accesses to rewrite, look for these compiler warnings:
+Applications compiled in the Swift 6 language mode do not need to adapt their usages of the shorthand closure notation.
 
-- In the Swift 6 language mode, the compiler selects the synchronous database access instead of the intended asynchronous one, and emits the warning "No 'async' operations occur within 'await' expression".
-- In the Swift 5 language mode, the compiler emits the warning "Converting a value of type '(Database) throws -> [Player]' to type '(Database) throws -> sending [Player]' risks causing data races; this is an error in the Swift 6 language mode".
-
-Synchronous database accesses are not affected: `try writer.read(Player.fetchAll)` is still supported.
+Synchronous database accesses are not affected, and still accept the shorthand closure notation in all language modes.
 
 ## Removing Duplicate Observed Values
 

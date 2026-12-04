@@ -46,29 +46,36 @@ The following sections describe, with more details, how GRDB interacts with Swif
 
 ### Shorthand Closure Notation
 
-Asynchronous database accesses do not support the shorthand closure notation, where a function such as `Player.fetchAll` is given instead of a closure:
+In the Swift 5 language mode, the compiler emits a warning when an asynchronous database access is written with the shorthand closure notation:
 
 ```swift
-// ⚠️ Compiler warning
-let players = try await writer.read(Player.fetchAll)
-```
-
-- In the Swift 6 language mode, the compiler selects the synchronous database access instead of the intended asynchronous one: the `await` has no effect, the code blocks the current thread, and the compiler emits the warning "No 'async' operations occur within 'await' expression".
-- In the Swift 5 language mode, the compiler emits the warning "Converting a value of type '(Database) throws -> [Player]' to type '(Database) throws -> sending [Player]' risks causing data races; this is an error in the Swift 6 language mode".
-
-**To perform an asynchronous database access**, write a standard closure:
-
-```swift
+// Standard closure:
 let players = try await writer.read { db in
     try Player.fetchAll(db)
 }
+
+// Shorthand notation:
+// ⚠️ Converting a value of type '(Database) throws -> [Player]' to
+// type '(Database) throws -> sending [Player]' risks causing
+// data races
+let players = try await writer.read(Player.fetchAll)
 ```
 
-Synchronous database accesses, written without `await`, support the shorthand closure notation:
+**To avoid this warning**, use a standard closure instead of the shorthand notation.
+
+In the Swift 6 language mode, the compiler accepts the shorthand notation as long as the function and its result are `Sendable`:
 
 ```swift
-let players = try writer.read(Player.fetchAll)
+struct Player: Sendable, TableRecord, FetchableRecord { }
+
+// OK
+let count = try await writer.read(Player.fetchCount)
+let players = try await writer.read(Player.fetchAll)
 ```
+
+When the function is not `Sendable`, the compiler selects a synchronous database access instead of the intended asynchronous one: the `await` has no effect, the code blocks the current thread, and the compiler emits a warning "No 'async' operations occur within 'await' expression". To perform the intended asynchronous access without any warning, make the function `Sendable`, or write a standard closure.
+
+Synchronous database accesses are not affected, and accept the shorthand closure notation in all language modes.
 
 ### Non-Sendable Configuration of Record Types
 

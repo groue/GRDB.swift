@@ -23,10 +23,12 @@ import Dispatch
 ///
 /// - ``write(_:)-76inz``
 /// - ``write(_:)-7mrav``
+/// - ``write(_:)-4gnqx``
 /// - ``writePublisher(receiveOn:updates:)``
 /// - ``writePublisher(receiveOn:updates:thenRead:)``
 /// - ``writeWithoutTransaction(_:)-4qh1w``
 /// - ``writeWithoutTransaction(_:)-7oqlh``
+/// - ``writeWithoutTransaction(_:)-1b250``
 /// - ``asyncWrite(_:completion:)``
 /// - ``asyncWriteWithoutTransaction(_:)``
 ///
@@ -34,6 +36,7 @@ import Dispatch
 ///
 /// - ``barrierWriteWithoutTransaction(_:)-280j1``
 /// - ``barrierWriteWithoutTransaction(_:)-5u7gc``
+/// - ``barrierWriteWithoutTransaction(_:)-1dvaq``
 /// - ``asyncBarrierWriteWithoutTransaction(_:)``
 ///
 /// ### Reading from the Latest Committed Database State
@@ -619,6 +622,86 @@ extension DatabaseWriter {
             }
             return result.consume()!
         }
+    }
+    
+    /// Executes database operations wrapped in a transaction, and returns
+    /// their `Sendable` result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.deleteAll` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let deletedCount = try await writer.write(Player.deleteAll)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/write(_:)-7mrav``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func write<T: Sendable>(
+        _ updates: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await write { db in try updates(db) }
+    }
+    
+    /// Executes database operations outside of any transaction, and returns
+    /// their `Sendable` result after they have finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchCount` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let count = try await writer.writeWithoutTransaction(Player.fetchCount)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/writeWithoutTransaction(_:)-7oqlh``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func writeWithoutTransaction<T: Sendable>(
+        _ updates: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await writeWithoutTransaction { db in try updates(db) }
+    }
+    
+    /// Executes database operations with exclusive access to the database,
+    /// and returns their `Sendable` result after they have
+    /// finished executing.
+    ///
+    /// This method supports the shorthand closure notation, where a
+    /// `Sendable` function such as `Player.fetchCount` is given instead of
+    /// a closure. For example:
+    ///
+    /// ```swift
+    /// let count = try await writer.barrierWriteWithoutTransaction(
+    ///     Player.fetchCount)
+    /// ```
+    ///
+    /// Apart from its `Sendable` requirements, this method behaves exactly
+    /// like ``DatabaseWriter/barrierWriteWithoutTransaction(_:)-5u7gc``. See
+    /// <doc:SwiftConcurrency#Shorthand-Closure-Notation> for more information.
+    ///
+    /// - parameter updates: A function which accesses the database.
+    /// - throws: Any ``DatabaseError`` that happens while establishing the
+    ///   database access, or the error thrown by `updates`, or
+    ///   `CancellationError` if the task is cancelled.
+    @_disfavoredOverload
+    public func barrierWriteWithoutTransaction<T: Sendable>(
+        _ updates: @Sendable (Database) throws -> T
+    ) async throws -> T {
+        try await barrierWriteWithoutTransaction { db in try updates(db) }
     }
     
     /// Erase the database: delete all content, drop all tables, etc.

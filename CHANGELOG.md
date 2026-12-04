@@ -158,7 +158,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
 - **Breaking Change**: Raise minimal SQLCipher version to 4.5.0
 - **Breaking Change**: Drop CocoaPods support
-- **Breaking Change**: Asynchronous database accesses no longer support the shorthand closure notation, such as `try await writer.read(Player.fetchAll)`.
+- **Breaking Change**: In the Swift 5 language mode, the shorthand closure notation in asynchronous database accesses, such as `try await writer.read(Player.fetchAll)`, triggers a compiler warning, even when the `InferSendableFromCaptures` upcoming feature is enabled.
 - **Breaking Change**: `ValueObservation.removeDuplicates(by:)` requires a `Sendable` predicate.
 - **Breaking Change**: `FetchableRecord.databaseDecodingUserInfo` and `EncodableRecord.databaseEncodingUserInfo` are now declared as `[CodingUserInfoKey: any Sendable]`, as `JSONDecoder.userInfo` and `JSONEncoder.userInfo` are.
 - **Breaking Change**: Remove deprecated APIs
