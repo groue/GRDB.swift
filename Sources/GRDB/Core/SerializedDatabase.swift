@@ -228,7 +228,10 @@ final class SerializedDatabase {
     }
     
     /// Schedules database operations for execution, and returns immediately.
-    func async(_ block: @escaping @Sendable (Database) -> Void) {
+    func async(_ block: sending @escaping (Database) -> Void) {
+        // The block is `sending`, and executed only once: it is safe to
+        // execute it on the database dispatch queue.
+        nonisolated(unsafe) let block = block
         queue.async {
             block(self.db)
             self.preconditionNoUnsafeTransactionLeft(self.db)

@@ -164,7 +164,7 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         reader.async { value(.success($0)) }
     }
@@ -184,7 +184,7 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
     }
     
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         reader.async { value(.success($0)) }
     }

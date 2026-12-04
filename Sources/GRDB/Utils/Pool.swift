@@ -134,7 +134,11 @@ final class Pool<T: Sendable>: Sendable {
     ///
     /// - important: The `execute` argument is executed in a serial dispatch
     ///   queue, so make sure you use the element asynchronously.
-    func asyncGet(_ execute: @escaping @Sendable (Result<ElementAndRelease, Error>) -> Void) {
+    func asyncGet(_ execute: sending @escaping (Result<ElementAndRelease, Error>) -> Void) {
+        // The function is `sending`, and executed only once: it is safe to
+        // execute it on the semaphore dispatch queue.
+        nonisolated(unsafe) let execute = execute
+        
         // Inspired by https://khanlou.com/2016/04/the-GCD-handbook/
         // > We wait on the semaphore in the serial queue, which means that
         // > we’ll have at most one blocked thread when we reach maximum
@@ -214,7 +218,10 @@ final class Pool<T: Sendable>: Sendable {
     
     /// Asynchronously runs the `barrier` function when no element is used, and
     /// before any other element is dequeued.
-    func asyncBarrier(execute barrier: @escaping @Sendable () -> Void) {
+    func asyncBarrier(execute barrier: sending @escaping () -> Void) {
+        // The function is `sending`, and executed only once: it is safe to
+        // execute it on the barrier dispatch queue.
+        nonisolated(unsafe) let barrier = barrier
         barrierQueue.async(flags: [.barrier]) {
             self.itemsGroup.wait()
             barrier()

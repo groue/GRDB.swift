@@ -244,7 +244,7 @@ public protocol DatabaseReader: AnyObject, Sendable {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the read access to the database.
     func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     )
     
     /// Executes database operations, and returns their result after they have
@@ -352,7 +352,7 @@ public protocol DatabaseReader: AnyObject, Sendable {
     ///   is a `Result` that provides the database connection, or the failure
     ///   that would prevent establishing the read access to the database.
     func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     )
     
     /// Executes database operations, and returns their result after they have
@@ -655,7 +655,7 @@ extension AnyDatabaseReader: DatabaseReader {
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncRead(value)
     }
@@ -671,7 +671,7 @@ extension AnyDatabaseReader: DatabaseReader {
     }
     
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         base.asyncUnsafeRead(value)
     }
@@ -743,7 +743,7 @@ extension DatabaseSnapshotReader {
     
     // There is no such thing as an unsafe access to a snapshot.
     public func asyncUnsafeRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         asyncRead(value)
     }

@@ -382,7 +382,7 @@ public struct DatabaseMigrator: Sendable {
     ///   from succeeding.
     public func asyncMigrate(
         _ writer: any DatabaseWriter,
-        completion: @escaping @Sendable (Result<Database, Error>) -> Void)
+        completion: sending @escaping (Result<Database, Error>) -> Void)
     {
         writer.asyncBarrierWriteWithoutTransaction { dbResult in
             do {

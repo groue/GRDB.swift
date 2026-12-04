@@ -330,13 +330,15 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
     }
     
     public func asyncRead(
-        _ value: @escaping @Sendable (Result<Database, Error>) -> Void
+        _ value: sending @escaping (Result<Database, Error>) -> Void
     ) {
         guard let readerPool else {
             value(.failure(DatabaseError.connectionIsClosed()))
             return
         }
         
+        // Safe because `value` is sending, and called only once.
+        nonisolated(unsafe) let value = value
         readerPool.asyncGet { result in
             do {
                 let (reader, releaseReader) = try result.get()

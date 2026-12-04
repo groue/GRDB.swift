@@ -113,16 +113,16 @@ extension Database {
     /// - parameter onCommit: A closure executed on transaction commit.
     /// - parameter onRollback: A closure executed on transaction rollback.
     public func afterNextTransaction(
-        onCommit: @escaping @Sendable (Database) -> Void,
-        onRollback: @escaping @Sendable (Database) -> Void = { _ in })
+        onCommit: sending @escaping (Database) -> Void,
+        onRollback: sending @escaping (Database) -> Void = { _ in })
     {
         class TransactionHandler: TransactionObserver {
-            let onCommit: @Sendable (Database) -> Void
-            let onRollback: @Sendable (Database) -> Void
+            let onCommit: (Database) -> Void
+            let onRollback: (Database) -> Void
 
             init(
-                onCommit: @escaping @Sendable (Database) -> Void,
-                onRollback: @escaping @Sendable (Database) -> Void
+                onCommit: @escaping (Database) -> Void,
+                onRollback: @escaping (Database) -> Void
             ) {
                 self.onCommit = onCommit
                 self.onRollback = onRollback
