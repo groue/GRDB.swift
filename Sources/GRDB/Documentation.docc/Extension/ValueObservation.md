@@ -194,13 +194,14 @@ let sharedObservation = ValueObservation
     .shared(in: dbQueue)
 ```
 
-`ValueObservation` and `SharedValueObservation` are nearly identical, but the latter has no operator such as `map`. As a replacement, you may for example use Combine apis:
+`ValueObservation` and `SharedValueObservation` are nearly identical, but the latter has no operator such as `map`. Apply operators before sharing the observation:
 
 ```swift
-let cancellable = try sharedObservation
-    .publisher() // Turn shared observation into a Combine Publisher
-    .map { ... } // The map operator from Combine
-    .sink(...)
+// SharedValueObservation<[String]>
+let sharedObservation = ValueObservation
+    .tracking { db in try Player.fetchAll(db) }
+    .map { players in players.map(\.name) }
+    .shared(in: dbQueue)
 ```
 
 
