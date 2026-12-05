@@ -380,10 +380,10 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
     
     public func _add<Reducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable where Reducer: ValueReducer {
-        _addReadOnly(observation: observation, scheduling: scheduler, onChange: onChange)
+        _addReadOnly(observation: observation, scheduler: scheduler, onChange: onChange)
     }
     
     /// Returns a reader that can be used from the current dispatch queue,

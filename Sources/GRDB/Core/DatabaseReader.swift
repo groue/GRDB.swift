@@ -405,14 +405,14 @@ public protocol DatabaseReader: AnyObject, Sendable {
     
     /// Starts a value observation.
     ///
-    /// Use the ``ValueObservation/start(in:scheduling:onError:onChange:)``
+    /// Use the ``ValueObservation/start(in:scheduling:isolation:onError:onChange:)``
     /// method instead.
     ///
     /// - parameter observation: a ValueObservation.
     /// - returns: A DatabaseCancellable that can stop the observation.
     func _add<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable
 }
@@ -632,10 +632,10 @@ extension DatabaseReader {
     /// initial value.
     func _addReadOnly<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable {
-        if scheduler.immediateInitialValue() {
+        if scheduler.isImmediate {
             do {
                 // Perform a reentrant read, in case the observation would be
                 // started from a database access.
@@ -741,12 +741,12 @@ extension AnyDatabaseReader: DatabaseReader {
     
     public func _add<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable {
         base._add(
             observation: observation,
-            scheduling: scheduler,
+            scheduler: scheduler,
             onChange: onChange)
     }
 }

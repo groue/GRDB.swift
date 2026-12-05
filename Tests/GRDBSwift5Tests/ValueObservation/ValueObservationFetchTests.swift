@@ -1,7 +1,7 @@
 import XCTest
 import GRDB
 
-class ValueObservationFetchTests: GRDBTestCase {
+@MainActor class ValueObservationFetchTests: GRDBTestCase {
     func testFetch() throws {
         // Count
         try assertValueObservation(
@@ -11,12 +11,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select rowid
         try assertValueObservation(
@@ -26,12 +26,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], [1], [1], [1, 2]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select non-rowid
         try assertValueObservation(
@@ -41,12 +41,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], ["Arthur"], ["Arthur", "Barbara"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Arthur')")
                 try db.execute(sql: "UPDATE t SET id = id") // does not trigger the observation
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Barbara')")
-        })
+            })
     }
     
     // Regression test for https://github.com/groue/GRDB.swift/issues/954
@@ -59,12 +59,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE T(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select rowid
         try assertValueObservation(
@@ -74,12 +74,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], [1], [1], [1, 2]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE T(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select non-rowid
         try assertValueObservation(
@@ -89,12 +89,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], ["Arthur"], ["Arthur", "Barbara"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE T(id INTEGER PRIMARY KEY, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Arthur')")
                 try db.execute(sql: "UPDATE t SET id = id") // does not trigger the observation
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Barbara')")
-        })
+            })
     }
     
     // Regression test for https://github.com/groue/GRDB.swift/issues/954
@@ -107,12 +107,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select rowid
         try assertValueObservation(
@@ -122,12 +122,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], [1], [1], [1, 2]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
         
         // Select non-rowid
         try assertValueObservation(
@@ -137,12 +137,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], ["Arthur"], ["Arthur", "Barbara"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Arthur')")
                 try db.execute(sql: "UPDATE t SET id = id") // does not trigger the observation
                 try db.execute(sql: "INSERT INTO t (name) VALUES ('Barbara')")
-        })
+            })
     }
     
     // Regression test for https://github.com/groue/GRDB.swift/issues/954
@@ -155,12 +155,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
                 try db.execute(sql: "UPDATE T SET ID = ID")
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
-        })
+            })
         
         // Select rowid
         try assertValueObservation(
@@ -170,12 +170,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], [1], [1], [1, 2]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
                 try db.execute(sql: "UPDATE T SET ID = ID")
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
-        })
+            })
         
         // Select non-rowid
         try assertValueObservation(
@@ -185,12 +185,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [[], ["Arthur"], ["Arthur", "Barbara"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO T (NAME) VALUES ('Arthur')")
                 try db.execute(sql: "UPDATE T SET ID = ID") // does not trigger the observation
                 try db.execute(sql: "INSERT INTO T (NAME) VALUES ('Barbara')")
-        })
+            })
     }
     
     func testRemoveDuplicates() throws {
@@ -201,12 +201,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testRemoveDuplicatesBy() throws {
@@ -217,12 +217,12 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testRemoveDuplicatesBy2() throws {
@@ -233,11 +233,11 @@ class ValueObservationFetchTests: GRDBTestCase {
             records: [0, 1, 1, 2],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
                 try db.execute(sql: "UPDATE T SET ID = ID")
                 try db.execute(sql: "INSERT INTO T DEFAULT VALUES")
-        })
+            })
     }
 }

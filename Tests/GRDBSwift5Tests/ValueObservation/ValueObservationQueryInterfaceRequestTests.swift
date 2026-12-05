@@ -18,7 +18,7 @@ private struct ParentInfo: FetchableRecord, Decodable, Equatable {
     var children: [Child]
 }
 
-class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
+@MainActor class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
     private func setup(_ db: Database) throws {
         try db.create(table: "parent") { t in
             t.autoIncrementedPrimaryKey("id")
@@ -182,19 +182,19 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                     children: [
                         Child(id: 1, parentId: 1, name: "fooA"),
                         Child(id: 2, parentId: 1, name: "fooB"),
-                ]),
+                    ]),
                 ParentInfo(
                     parent: Parent(id: 1, name: "foo"),
                     children: [
                         Child(id: 1, parentId: 1, name: "fooA2"),
                         Child(id: 2, parentId: 1, name: "fooB"),
-                ]),
+                    ]),
                 ParentInfo(
                     parent: Parent(id: 1, name: "foo"),
                     children: [
                         Child(id: 1, parentId: 1, name: "fooA2"),
                         Child(id: 2, parentId: 1, name: "fooB"),
-                ]),
+                    ]),
                 ParentInfo(
                     parent: Parent(id: 2, name: "bar"),
                     children: []),
@@ -218,13 +218,13 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                     children: [
                         Child(id: 1, parentId: 1, name: "fooA"),
                         Child(id: 2, parentId: 1, name: "fooB"),
-                ]),
+                    ]),
                 ParentInfo(
                     parent: Parent(id: 1, name: "foo"),
                     children: [
                         Child(id: 1, parentId: 1, name: "fooA2"),
                         Child(id: 2, parentId: 1, name: "fooB"),
-                ]),
+                    ]),
                 ParentInfo(
                     parent: Parent(id: 2, name: "bar"),
                     children: []),
@@ -257,12 +257,12 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(
@@ -270,12 +270,12 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA2"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(
@@ -283,17 +283,17 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA2"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 3, name: "baz"),
                         children: [
                             Child(id: 4, parentId: 3, name: "bazA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(
@@ -329,12 +329,12 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(
@@ -342,12 +342,12 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA2"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(
@@ -355,17 +355,17 @@ class ValueObservationQueryInterfaceRequestTests: GRDBTestCase {
                         children: [
                             Child(id: 1, parentId: 1, name: "fooA2"),
                             Child(id: 2, parentId: 1, name: "fooB"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 2, name: "bar"),
                         children: [
                             Child(id: 3, parentId: 2, name: "barA"),
-                    ]),
+                        ]),
                     ParentInfo(
                         parent: Parent(id: 3, name: "baz"),
                         children: [
                             Child(id: 4, parentId: 3, name: "bazA"),
-                    ]),
+                        ]),
                 ],
                 [
                     ParentInfo(

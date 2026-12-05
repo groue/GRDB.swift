@@ -13,7 +13,7 @@ extension Player: TableRecord, FetchableRecord {
     }
 }
 
-class ValueObservationRecordTests: GRDBTestCase {
+@MainActor class ValueObservationRecordTests: GRDBTestCase {
     func testAll() throws {
         let request = SQLRequest<Player>(sql: "SELECT * FROM t ORDER BY id")
         
@@ -27,7 +27,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                 [Player(id: 2, name: "bar")]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -38,7 +38,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "DELETE FROM t WHERE id = 1")
-        })
+            })
         
         // The fundamental technique for removing duplicates of non-Equatable types
         try assertValueObservation(
@@ -53,7 +53,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                 [Player(id: 2, name: "bar")]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -64,7 +64,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "DELETE FROM t WHERE id = 1")
-        })
+            })
     }
     
     func testOne() throws {
@@ -81,7 +81,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                 Player(id: 3, name: "toto")],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -93,7 +93,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                 }
                 try db.execute(sql: "DELETE FROM t")
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (3, 'toto')")
-        })
+            })
         
         // The fundamental technique for removing duplicates of non-Equatable types
         try assertValueObservation(
@@ -109,7 +109,7 @@ class ValueObservationRecordTests: GRDBTestCase {
                 Player(id: 3, name: "toto")],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -121,6 +121,6 @@ class ValueObservationRecordTests: GRDBTestCase {
                 }
                 try db.execute(sql: "DELETE FROM t")
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (3, 'toto')")
-        })
+            })
     }
 }

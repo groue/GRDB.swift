@@ -1,7 +1,7 @@
 import XCTest
 import GRDB
 
-class ValueObservationRowTests: GRDBTestCase {
+@MainActor class ValueObservationRowTests: GRDBTestCase {
     func testAll() throws {
         let request = SQLRequest<Row>(sql: "SELECT * FROM t ORDER BY id")
         
@@ -15,7 +15,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 [["id":2, "name":"bar"]]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -26,7 +26,7 @@ class ValueObservationRowTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "DELETE FROM t WHERE id = 1")
-        })
+            })
         
         try assertValueObservation(
             ValueObservation.trackingConstantRegion(request.fetchAll).removeDuplicates(),
@@ -37,7 +37,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 [["id":2, "name":"bar"]]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -48,7 +48,7 @@ class ValueObservationRowTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "DELETE FROM t WHERE id = 1")
-        })
+            })
     }
     
     func testOne() throws {
@@ -65,7 +65,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 ["id":3, "name":"toto"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -77,7 +77,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 }
                 try db.execute(sql: "DELETE FROM t")
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (3, 'toto')")
-        })
+            })
         
         try assertValueObservation(
             ValueObservation.trackingConstantRegion(request.fetchOne).removeDuplicates(),
@@ -89,7 +89,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 ["id":3, "name":"toto"]],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (1, 'foo')")
                 try db.execute(sql: "UPDATE t SET name = 'foo' WHERE id = 1")
@@ -101,7 +101,7 @@ class ValueObservationRowTests: GRDBTestCase {
                 }
                 try db.execute(sql: "DELETE FROM t")
                 try db.execute(sql: "INSERT INTO t (id, name) VALUES (3, 'toto')")
-        })
+            })
     }
     
     func testFTS4Observation() throws {
@@ -112,10 +112,10 @@ class ValueObservationRowTests: GRDBTestCase {
                 [["content":"foo"]]],
             setup: { db in
                 try db.create(virtualTable: "ft_documents", using: FTS4())
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO ft_documents VALUES (?)", arguments: ["foo"])
-        })
+            })
     }
     
     func testSynchronizedFTS4Observation() throws {
@@ -133,10 +133,10 @@ class ValueObservationRowTests: GRDBTestCase {
                     t.synchronize(withTable: "documents")
                     t.column("content")
                 }
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO documents (content) VALUES (?)", arguments: ["foo"])
-        })
+            })
     }
     
     func testJoinedFTS4Observation() throws {
@@ -156,13 +156,13 @@ class ValueObservationRowTests: GRDBTestCase {
                 try db.create(virtualTable: "ft_document", using: FTS4()) { t in
                     t.column("content")
                 }
-        },
+            },
             recordedUpdates: { db in
                 try db.inTransaction {
                     try db.execute(sql: "INSERT INTO document (id) VALUES (?)", arguments: [1])
                     try db.execute(sql: "INSERT INTO ft_document (rowid, content) VALUES (?, ?)", arguments: [1, "foo"])
                     return .commit
                 }
-        })
+            })
     }
 }
