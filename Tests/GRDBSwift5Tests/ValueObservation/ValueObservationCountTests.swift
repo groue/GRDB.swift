@@ -1,7 +1,7 @@
 import XCTest
 import GRDB
 
-class ValueObservationCountTests: GRDBTestCase {
+@MainActor class ValueObservationCountTests: GRDBTestCase {
     func testCount() throws {
         struct T: TableRecord { }
         
@@ -10,7 +10,7 @@ class ValueObservationCountTests: GRDBTestCase {
             records: [0, 1, 1, 2, 3, 4],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
@@ -22,7 +22,7 @@ class ValueObservationCountTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testCountWithRemoveDuplicates() throws {
@@ -33,7 +33,7 @@ class ValueObservationCountTests: GRDBTestCase {
             records: [0, 1, 2, 3, 4],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "UPDATE t SET id = id")
@@ -45,6 +45,6 @@ class ValueObservationCountTests: GRDBTestCase {
                     return .commit
                 }
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
 }

@@ -1,7 +1,7 @@
 import XCTest
 import GRDB
 
-class ValueObservationReadonlyTests: GRDBTestCase {
+@MainActor class ValueObservationReadonlyTests: GRDBTestCase {
     
     func testReadOnlyObservation() throws {
         try assertValueObservation(
@@ -11,10 +11,10 @@ class ValueObservationReadonlyTests: GRDBTestCase {
             records: [0, 1],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testWriteObservationFailsByDefaultWithErrorHandling() throws {
@@ -28,10 +28,10 @@ class ValueObservationReadonlyTests: GRDBTestCase {
                 XCTAssertEqual(error.message, "attempt to write a readonly database")
                 XCTAssertEqual(error.sql!, "INSERT INTO t DEFAULT VALUES")
                 XCTAssertEqual(error.description, "SQLite error 8: attempt to write a readonly database - while executing `INSERT INTO t DEFAULT VALUES`")
-        },
+            },
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        })
+            })
     }
     
     func testWriteObservation() throws {
@@ -49,10 +49,10 @@ class ValueObservationReadonlyTests: GRDBTestCase {
             records: [0, 1],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testWriteObservationIsWrappedInSavepointWithErrorHandling() throws {
@@ -68,9 +68,9 @@ class ValueObservationReadonlyTests: GRDBTestCase {
             fails: { (_: TestError, writer: DatabaseWriter) in
                 let count = try writer.read(Table("t").fetchCount)
                 XCTAssertEqual(count, 0)
-        },
+            },
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        })
+            })
     }
 }

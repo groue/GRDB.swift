@@ -78,7 +78,7 @@ See <doc:GRDB/ValueObservation#Dealing-with-Undetected-Changes> below for the li
 
 By default, `ValueObservation` notifies a fresh value whenever any component of its fetched value is modified (any fetched column, row, etc.). This can be configured: see <doc:ValueObservation#Specifying-the-Tracked-Region>.
 
-By default, `ValueObservation` notifies the initial value, as well as subsequent changes and errors, on the main actor, asynchronously. This can be configured: see <doc:ValueObservation#ValueObservation-Scheduling>.
+By default, `ValueObservation` notifies the initial value, as well as subsequent changes and errors, asynchronously, on the actor that starts the observation. This can be configured: see <doc:ValueObservation#ValueObservation-Scheduling>.
 
 By default, `ValueObservation` fetches a fresh value immediately after a change is committed in the database. In particular, modifying the database on the main thread triggers a fetch on the main thread as well. This behavior can be configured: see <doc:ValueObservation#ValueObservation-Scheduling>.
 
@@ -98,81 +98,50 @@ The database observation stops when the cancellable returned by the `start` meth
 
 ## ValueObservation Scheduling
 
-By default, `ValueObservation` notifies the initial value, as well as subsequent changes and errors, on the main actor, asynchronously:
+By default, `ValueObservation` notifies the initial value, as well as subsequent changes and errors, asynchronously, on the actor that starts the observation. In a graphical application, this is usually the main actor:
 
 ```swift
 // The default scheduling
-let cancellable = observation.start(in: dbQueue) { error in
-    // This closure is MainActor-isolated.
-} onChange: { value in
-    // This closure is MainActor-isolated.
-    print("Fresh value", value)
+@MainActor func startObservation() {
+    let cancellable = observation.start(in: dbQueue) { error in
+        // This closure is MainActor-isolated.
+    } onChange: { value in
+        // This closure is MainActor-isolated.
+        print("Fresh value", value)
+    }
 }
 ```
 
 You can change this behavior by adding a `scheduling` argument to the `start()` method.
 
-For example, the ``ValueObservationMainActorScheduler/immediate`` scheduler notifies all values on the main actor, and notifies the first one immediately when the observation starts.
+For example, the ``ValueObservationScheduling/immediate`` scheduling notifies all values on the actor that starts the observation, and notifies the first one immediately when the observation starts.
 
-It is very useful in graphical applications, because you can configure views right away, without waiting for the initial value to be fetched eventually. You don't have to implement any empty or loading screen, or to prevent some undesired initial animation. Be aware that the user interface is not responsive during the fetch of the first value, so only use the `immediate` scheduling for very fast database requests!
+It is very useful in graphical applications, because you can configure views right away, without waiting for the initial value to be fetched eventually. You don't have to implement any empty or loading screen, or to prevent some undesired initial animation. Be aware that the user interface is not responsive during the fetch of the first value, so only use the `immediate` scheduling for very fast database requests:
 
 ```swift
-// Immediate scheduling notifies
-// the initial value right on subscription.
-let cancellable = observation
-    .start(in: dbQueue, scheduling: .immediate) { error in
-        // Called on the main actor
+// Immediate scheduling notifies the initial value
+// right on subscription.
+@MainActor func startObservation() {
+    let cancellable = observation.start(
+        in: dbQueue,
+        scheduling: .immediate
+    ) { error in
+        // This closure is MainActor-isolated.
     } onChange: { value in
-        // Called on the main actor
+        // This closure is MainActor-isolated.
         print("Fresh value", value)
     }
-// <- Here "Fresh value" has already been printed.
-```
-
-The ``ValueObservationScheduler/async(onQueue:)`` scheduler asynchronously schedules values and errors on the dispatch queue of your choice. Make sure you provide a serial dispatch queue, because a concurrent one such as `DispatchQueue.global(qos: .default)` would mess with the ordering of fresh value notifications:
-
-```swift
-// Async scheduling notifies all values
-// on the specified dispatch queue.
-let myQueue: DispatchQueue
-let cancellable = observation
-    .start(in: dbQueue, scheduling: .async(myQueue)) { error in
-        // Called asynchronously on myQueue
-    } onChange: { value in
-        // Called asynchronously on myQueue
-        print("Fresh value", value)
-    }
-```
-
-The ``ValueObservationScheduler/task`` scheduler asynchronously schedules values and errors on the cooperative thread pool. It is implicitly used when you turn a ValueObservation into an async sequence. You can specify it explicitly when you intend to consume a shared observation as an async sequence: 
-
-```swift
-do {
-    for try await players in observation.values(in: dbQueue) {
-        // Called on the cooperative thread pool
-        print("Fresh players", players)
-    }
-} catch {
-    // Handle error
+    // <- Here "Fresh value" has already been printed.
 }
-
-let sharedObservation = observation.shared(in: dbQueue, scheduling: .task)
-do {
-    for try await players in sharedObservation.values() {
-        // Called on the cooperative thread pool
-        print("Fresh players", players)
-    }
-} catch {
-    // Handle error
-}
-
 ```
+
+> Note: The `start()` method must be called from an actor. Nonisolated code can iterate the asynchronous sequence returned by ``values(in:bufferingPolicy:)``.
 
 As described above, the `scheduling` argument controls the execution of the change and error callbacks. You also have some control over the execution of the database fetch:
 
-- With the `.immediate` scheduling, the initial fetch is always performed synchronously, on the main actor, when the observation starts, so that the initial value can be notified immediately.
+- With the `.immediate` scheduling, the initial fetch is always performed synchronously, on the actor that starts the observation, so that the initial value can be notified immediately.
 
-- With the default `.async` scheduling, the initial fetch is always performed asynchronously. It never blocks the main thread.
+- With the default `.deferred` scheduling, the initial fetch is always performed asynchronously. It never blocks the main thread, or the actor that starts the observation.
 
 - By default, fresh values are fetched immediately after the database was changed. In particular, modifying the database on the main thread triggers a fetch on the main thread as well.
 
@@ -316,13 +285,12 @@ When needed, you can help GRDB optimize observations and reduce database content
 
 ### Accessing Observed Values
 
-- ``start(in:scheduling:onError:onChange:)-t62r``
-- ``start(in:scheduling:onError:onChange:)-4mqbs``
+- ``start(in:scheduling:isolation:onError:onChange:)``
 - ``publisher(in:scheduling:)``
-- ``values(in:scheduling:bufferingPolicy:)``
+- ``values(in:bufferingPolicy:)``
 - ``DatabaseCancellable``
 - ``ValueObservationScheduler``
-- ``ValueObservationMainActorScheduler``
+- ``ValueObservationScheduling``
 
 ### Mapping Values
 

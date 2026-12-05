@@ -1,7 +1,7 @@
 import XCTest
 @testable import GRDB
 
-class ValueObservationRegionRecordingTests: GRDBTestCase {
+@MainActor class ValueObservationRegionRecordingTests: GRDBTestCase {
     func testRecordingSelectedRegion() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.write { db in
@@ -69,7 +69,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
                 }
                 XCTAssert(region.description.contains("player(id,name)[123]"))
             }
-
+            
             do {
                 var region = DatabaseRegion()
                 _ = try db.recordingSelection(&region) {
@@ -78,7 +78,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
                 }
                 XCTAssertEqual(region.description, "player(id,name),team(id,name)")
             }
-
+            
             do {
                 var region1 = DatabaseRegion()
                 var region2 = DatabaseRegion()
@@ -130,7 +130,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
                 """)
         }
         
-        let resultsMutex: Mutex<[Int]> = Mutex([])
+        var results: [Int] = []
         let notificationExpectation = expectation(description: "notification")
         notificationExpectation.assertForOverFulfill = true
         notificationExpectation.expectedFulfillmentCount = 4
@@ -149,9 +149,9 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
             in: dbQueue,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                resultsMutex.withLock { $0.append(count) }
+                results.append(count)
                 notificationExpectation.fulfill()
-        })
+            })
         
         try withExtendedLifetime(observer) {
             try dbQueue.inDatabase { db in
@@ -164,7 +164,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
             }
             
             waitForExpectations(timeout: 1, handler: nil)
-            XCTAssertEqual(resultsMutex.load(), [0, 1, 2, 3])
+            XCTAssertEqual(results, [0, 1, 2, 3])
             
             XCTAssertEqual(regionsMutex.load().map(\.description), [
                 "a(value),source(name)",
@@ -172,7 +172,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
         }
     }
     
-    func testVaryingRegionTrackingAsyncScheduling() throws {
+    func testVaryingRegionTrackingDeferredScheduling() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.write {
             try $0.execute(sql: """
@@ -183,7 +183,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
                 """)
         }
         
-        let resultsMutex: Mutex<[Int]> = Mutex([])
+        var results: [Int] = []
         let notificationExpectation = expectation(description: "notification")
         notificationExpectation.assertForOverFulfill = true
         notificationExpectation.expectedFulfillmentCount = 4
@@ -200,12 +200,12 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
         
         let observer = observation.start(
             in: dbQueue,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                resultsMutex.withLock { $0.append(count) }
+                results.append(count)
                 notificationExpectation.fulfill()
-        })
+            })
         
         try withExtendedLifetime(observer) {
             try dbQueue.inDatabase { db in
@@ -218,7 +218,7 @@ class ValueObservationRegionRecordingTests: GRDBTestCase {
             }
             
             waitForExpectations(timeout: 1, handler: nil)
-            XCTAssertEqual(resultsMutex.load(), [0, 1, 2, 3])
+            XCTAssertEqual(results, [0, 1, 2, 3])
             
             XCTAssertEqual(regionsMutex.load().map(\.description), [
                 "a(value),source(name)",

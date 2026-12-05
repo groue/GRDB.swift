@@ -2,7 +2,7 @@ import XCTest
 import Dispatch
 @testable import GRDB
 
-class ValueObservationPrintTests: GRDBTestCase {
+@MainActor class ValueObservationPrintTests: GRDBTestCase {
     class TestStream: TextOutputStream {
         private var stringsMutex: Mutex<[String]> = Mutex([])
         var strings: [String] { stringsMutex.load() }
@@ -23,7 +23,7 @@ class ValueObservationPrintTests: GRDBTestCase {
     
     // MARK: - Readonly
     
-    func test_readonly_success_asynchronousScheduling() throws {
+    func test_readonly_success_deferredScheduling() throws {
         let dbPool = try makeDatabasePool(filename: "test")
         try dbPool.write { db in
             try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
@@ -38,7 +38,7 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbReader,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in },
                 onChange: { _ in expectation.fulfill() })
             withExtendedLifetime(cancellable) {
@@ -97,7 +97,7 @@ class ValueObservationPrintTests: GRDBTestCase {
 #endif
     }
     
-    func test_readonly_failure_asynchronousScheduling() throws {
+    func test_readonly_failure_deferredScheduling() throws {
         struct TestError: Error { }
         let dbPool = try makeDatabasePool(filename: "test")
         // workaround Xcode 14.1 compiler (???) bug: database is not in the WAL
@@ -113,7 +113,7 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbReader,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in expectation.fulfill() },
                 onChange: { _ in })
             withExtendedLifetime(cancellable) {
@@ -175,7 +175,7 @@ class ValueObservationPrintTests: GRDBTestCase {
     
     // MARK: - Writeonly
     
-    func test_writeonly_success_asynchronousScheduling() throws {
+    func test_writeonly_success_deferredScheduling() throws {
         func test(_ dbWriter: some DatabaseWriter) throws {
             try dbWriter.write { db in
                 try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
@@ -192,14 +192,14 @@ class ValueObservationPrintTests: GRDBTestCase {
             expectation.expectedFulfillmentCount = 2
             let cancellable = observation.start(
                 in: dbWriter,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in },
                 onChange: { _ in
                     try! dbWriter.write { db in
                         try db.execute(sql: "INSERT INTO player DEFAULT VALUES")
                     }
                     expectation.fulfill()
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
                 XCTAssertEqual(logger.strings.prefix(7), [
@@ -241,7 +241,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                         try db.execute(sql: "INSERT INTO player DEFAULT VALUES")
                     }
                     expectation.fulfill()
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
                 XCTAssertEqual(logger.strings.prefix(7), [
@@ -259,7 +259,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         try test(makeDatabasePool())
     }
     
-    func test_writeonly_immediateFailure_asynchronousScheduling() throws {
+    func test_writeonly_immediateFailure_deferredScheduling() throws {
         func test(_ dbWriter: some DatabaseWriter) throws {
             let logger = TestStream()
             var observation = ValueObservation
@@ -270,7 +270,7 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbWriter,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in expectation.fulfill() },
                 onChange: { _ in })
             withExtendedLifetime(cancellable) {
@@ -313,7 +313,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         try test(makeDatabasePool())
     }
     
-    func test_writeonly_lateFailure_asynchronousScheduling() throws {
+    func test_writeonly_lateFailure_deferredScheduling() throws {
         func test(_ dbWriter: some DatabaseWriter) throws {
             try dbWriter.write { db in
                 try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
@@ -329,7 +329,7 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbWriter,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in expectation.fulfill() },
                 onChange: { _ in
                     try! dbWriter.write { db in
@@ -338,7 +338,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                             DROP TABLE player;
                             """)
                     }
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
                 XCTAssertEqual(logger.strings, [
@@ -381,7 +381,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                             DROP TABLE player;
                             """)
                     }
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
                 XCTAssertEqual(logger.strings, [
@@ -401,7 +401,7 @@ class ValueObservationPrintTests: GRDBTestCase {
     
     // MARK: - Concurrent
     
-    func test_concurrent_success_asynchronousScheduling() throws {
+    func test_concurrent_success_deferredScheduling() throws {
         let dbPool = try makeDatabasePool()
         try dbPool.write { db in
             try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
@@ -436,7 +436,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         expectation.expectedFulfillmentCount = 2
         let cancellable = observation.start(
             in: dbPool,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { _ in },
             onChange: { _ in expectation.fulfill() })
         withExtendedLifetime(cancellable) {
@@ -534,7 +534,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         expectation.expectedFulfillmentCount = 3
         let cancellable = observation.start(
             in: dbQueue,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { _ in },
             onChange: { _ in
                 try! dbQueue.write { db in
@@ -545,7 +545,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                         """)
                 }
                 expectation.fulfill()
-        })
+            })
         withExtendedLifetime(cancellable) {
             waitForExpectations(timeout: 1, handler: nil)
             XCTAssertEqual(logger.strings.prefix(11), [
@@ -581,7 +581,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         let expectation = self.expectation(description: "")
         let cancellable = observation.start(
             in: dbQueue,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { _ in },
             onChange: { _ in expectation.fulfill() })
         withExtendedLifetime(cancellable) {
@@ -598,7 +598,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                 "log: value: nil"])
         }
     }
-
+    
     func test_chain() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.write { db in
@@ -617,7 +617,7 @@ class ValueObservationPrintTests: GRDBTestCase {
         let expectation = self.expectation(description: "")
         let cancellable = observation.start(
             in: dbQueue,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { _ in },
             onChange: { _ in expectation.fulfill() })
         withExtendedLifetime(cancellable) {
@@ -646,14 +646,14 @@ class ValueObservationPrintTests: GRDBTestCase {
             expectation.expectedFulfillmentCount = 2
             let cancellable = observation.start(
                 in: dbQueue,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in },
                 onChange: { _ in
                     try! dbQueue.write { db in
                         try db.execute(sql: "INSERT INTO player DEFAULT VALUES")
                     }
                     expectation.fulfill()
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
             }
@@ -668,7 +668,7 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbQueue,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in expectation.fulfill() },
                 onChange: { _ in
                     try! dbQueue.write { db in
@@ -677,7 +677,7 @@ class ValueObservationPrintTests: GRDBTestCase {
                             DROP TABLE player;
                             """)
                     }
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
             }
@@ -692,11 +692,11 @@ class ValueObservationPrintTests: GRDBTestCase {
             let expectation = self.expectation(description: "")
             let cancellable = observation.start(
                 in: dbQueue,
-                scheduling: .async(onQueue: .main),
+                scheduling: .deferred,
                 onError: { _ in },
                 onChange: { _ in
                     expectation.fulfill()
-            })
+                })
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 1, handler: nil)
                 cancellable.cancel()
@@ -743,5 +743,5 @@ class ValueObservationPrintTests: GRDBTestCase {
             XCTAssertEqual(logger.strings, ["cancel"])
         }
     }
-
+    
 }
