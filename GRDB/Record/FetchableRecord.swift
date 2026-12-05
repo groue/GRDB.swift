@@ -1092,7 +1092,7 @@ public enum DatabaseDateDecodingStrategy: @unchecked Sendable {
 ///         static let databaseColumnDecodingStrategy = DatabaseColumnDecodingStrategy.convertFromSnakeCase
 ///
 ///         // Decoded from the player_id column
-///         var playerID: Int
+///         var playerId: Int
 ///     }
 public enum DatabaseColumnDecodingStrategy: Sendable {
     /// A key decoding strategy that doesn’t change key names during decoding.
