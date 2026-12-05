@@ -187,7 +187,7 @@ extension ValueWriteOnlyObserver {
             fatalError("can't start a cancelled or failed observation")
         }
         
-        if scheduler.immediateInitialValue() {
+        if scheduler.isImmediate {
             do {
                 // Start the observation in an synchronous way
                 let initialValue = try syncStart(from: writer)

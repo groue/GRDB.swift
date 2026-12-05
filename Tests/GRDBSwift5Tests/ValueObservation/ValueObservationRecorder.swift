@@ -45,8 +45,8 @@ public class ValueObservationRecorder<Value> {
             state.values.append(value)
             
             if let exp = state.recorderExpectation,
-                let remainingCount = exp.remainingCount,
-                let isIncluded = exp.isIncluded
+               let remainingCount = exp.remainingCount,
+               let isIncluded = exp.isIncluded
             {
                 assert(remainingCount > 0)
                 if isIncluded(value) {
@@ -142,9 +142,8 @@ public class ValueObservationRecorder<Value> {
         _ values: [Value],
         _ error: Error?,
         _ remainingValues: ArraySlice<Value>,
-        _ consume: (_ count: Int) -> ()) throws -> T)
-        rethrows -> T
-    {
+        _ consume: (_ count: Int) -> ()) throws -> T,
+    ) rethrows -> T {
         try synchronized {
             let values = state.values
             let remainingValues = values[consumedCount...]
@@ -219,7 +218,8 @@ extension ValueObservationRecorder {
 extension ValueObservation {
     public func record(
         in reader: some DatabaseReader,
-        scheduling scheduler: some ValueObservationScheduler = .async(onQueue: .main),
+        scheduling: ValueObservationScheduling = .deferred,
+        isolation: isolated any Actor = #isolation,
         onError: ((Error) -> Void)? = nil,
         onChange: ((Reducer.Value) -> Void)? = nil)
     -> ValueObservationRecorder<Reducer.Value>
@@ -228,15 +228,16 @@ extension ValueObservation {
         let recorder = ValueObservationRecorder<Reducer.Value>()
         let cancellable = start(
             in: reader,
-            scheduling: scheduler,
+            scheduling: scheduling,
+            isolation: isolation,
             onError: { [weak recorder] in
                 onError?($0)
                 recorder?.onError($0)
-        },
+            },
             onChange: { [weak recorder] in
                 onChange?($0)
                 recorder?.onChange($0)
-        })
+            })
         recorder.receive(cancellable)
         return recorder
     }
@@ -275,9 +276,8 @@ extension XCTestCase {
     public func wait<E: ValueObservationExpectation>(
         for valueObservationExpectation: E,
         timeout: TimeInterval,
-        description: String = "")
-        throws -> E.Output
-    {
+        description: String = "",
+    ) throws -> E.Output {
         let expectation = self.expectation(description: description)
         valueObservationExpectation._setup(expectation)
         wait(for: [expectation], timeout: timeout)
@@ -314,12 +314,12 @@ extension XCTestCase {
         expected: E,
         _ message: @autoclosure () -> String = "",
         file: StaticString = #file,
-        line: UInt = #line)
-        where
-        R: Collection,
-        E: Collection,
-        R.Element == E.Element,
-        R.Element: Equatable
+        line: UInt = #line,
+    )
+    where R: Collection,
+          E: Collection,
+          R.Element == E.Element,
+          R.Element: Equatable
     {
         XCTAssertTrue(
             valueObservationRecordingMatch(recorded: recorded, expected: expected),
@@ -329,8 +329,8 @@ extension XCTestCase {
     
     func valueObservationRecordingMatch<R, E>(
         recorded: R,
-        expected: E)
-    -> Bool
+        expected: E,
+    ) -> Bool
     where R: Collection,
           E: Collection,
           R.Element == E.Element,
@@ -356,16 +356,17 @@ extension GRDBTestCase {
     func assertValueObservation<Reducer: ValueReducer>(
         _ observation: ValueObservation<Reducer>,
         records expectedValues: [Reducer.Value],
+        isolation: isolated any Actor = #isolation,
         setup: (Database) throws -> Void,
         recordedUpdates: @escaping (Database) throws -> Void,
         file: StaticString = #file,
-        line: UInt = #line)
-        throws
-        where Reducer.Value: Equatable
+        line: UInt = #line,
+    ) throws
+    where Reducer.Value: Equatable
     {
         func test(
             observation: ValueObservation<Reducer>,
-            scheduling scheduler: some ValueObservationScheduler,
+            scheduling: ValueObservationScheduling,
             testValueDispatching: @escaping () -> Void) throws
         {
             func testRecordingEqualWhenWriteAfterStart(writer: some DatabaseWriter) throws {
@@ -374,14 +375,15 @@ extension GRDBTestCase {
                 var value: Reducer.Value?
                 let recorder = observation.record(
                     in: writer,
-                    scheduling: scheduler,
+                    scheduling: scheduling,
+                    isolation: isolation,
                     onChange: {
                         testValueDispatching()
                         value = $0
-                })
+                    })
                 
-                // Test that initial value is set when scheduler is immediate
-                if scheduler.immediateInitialValue() {
+                // Test that initial value is set when scheduling is immediate
+                if scheduling.isImmediate {
                     XCTAssertNotNil(value)
                 }
                 
@@ -392,7 +394,7 @@ extension GRDBTestCase {
                 let values = try wait(for: expectation, timeout: 5)
                 XCTAssertEqual(
                     values, expectedValues,
-                    "\(#function), \(writer), \(scheduler)", file: file, line: line)
+                    "\(#function), \(writer), immediate: \(scheduling.isImmediate)", file: file, line: line)
             }
             
             func testRecordingEqualWhenWriteAfterFirstValue(writer: some DatabaseWriter) throws {
@@ -402,7 +404,7 @@ extension GRDBTestCase {
                 var value: Reducer.Value?
                 let recorder = observation.record(
                     in: writer,
-                    scheduling: scheduler,
+                    scheduling: scheduling,
                     onChange: { [unowned writer] in
                         testValueDispatching()
                         valueCount += 1
@@ -411,10 +413,10 @@ extension GRDBTestCase {
                             try! writer.writeWithoutTransaction(recordedUpdates)
                         }
                         value = $0
-                })
+                    })
                 
-                // Test that initial value is set when scheduler is immediate
-                if scheduler.immediateInitialValue() {
+                // Test that initial value is set when scheduling is immediate
+                if scheduling.isImmediate {
                     XCTAssertNotNil(value)
                 }
                 
@@ -422,7 +424,7 @@ extension GRDBTestCase {
                 let values = try wait(for: expectation, timeout: 5)
                 XCTAssertEqual(
                     values, expectedValues,
-                    "\(#function), \(writer), \(scheduler)", file: file, line: line)
+                    "\(#function), \(writer), immediate: \(scheduling.isImmediate)", file: file, line: line)
             }
             
             func testRecordingMatchWhenWriteAfterStart(writer: some DatabaseWriter) throws {
@@ -431,14 +433,14 @@ extension GRDBTestCase {
                 var value: Reducer.Value?
                 let recorder = observation.record(
                     in: writer,
-                    scheduling: scheduler,
+                    scheduling: scheduling,
                     onChange: {
                         testValueDispatching()
                         value = $0
-                })
+                    })
                 
-                // Test that initial value is set when scheduler is immediate
-                if scheduler.immediateInitialValue() {
+                // Test that initial value is set when scheduling is immediate
+                if scheduling.isImmediate {
                     XCTAssertNotNil(value)
                 }
                 
@@ -460,14 +462,14 @@ extension GRDBTestCase {
                     recordedValues = try wait(for: expectation, timeout: 5)
                 }
                 
-                if scheduler.immediateInitialValue() {
+                if scheduling.isImmediate {
                     XCTAssertEqual(recordedValues.first, expectedValues.first)
                 }
                 
                 assertValueObservationRecordingMatch(
                     recorded: recordedValues,
                     expected: expectedValues,
-                    "\(#function), \(writer), \(scheduler)", file: file, line: line)
+                    "\(#function), \(writer), immediate: \(scheduling.isImmediate)", file: file, line: line)
             }
             
             func testRecordingMatchWhenWriteAfterFirstValue(writer: some DatabaseWriter) throws {
@@ -477,7 +479,7 @@ extension GRDBTestCase {
                 var value: Reducer.Value?
                 let recorder = observation.record(
                     in: writer,
-                    scheduling: scheduler,
+                    scheduling: scheduling,
                     onChange: { [unowned writer] in
                         testValueDispatching()
                         valueCount += 1
@@ -486,10 +488,10 @@ extension GRDBTestCase {
                             try! writer.writeWithoutTransaction(recordedUpdates)
                         }
                         value = $0
-                })
+                    })
                 
-                // Test that initial value is set when scheduler is immediate
-                if scheduler.immediateInitialValue() {
+                // Test that initial value is set when scheduling is immediate
+                if scheduling.isImmediate {
                     XCTAssertNotNil(value)
                 }
                 
@@ -514,7 +516,7 @@ extension GRDBTestCase {
                 assertValueObservationRecordingMatch(
                     recorded: recordedValues,
                     expected: expectedValues,
-                    "\(#function), \(writer), \(scheduler)", file: file, line: line)
+                    "\(#function), \(writer), immediate: \(scheduling.isImmediate)", file: file, line: line)
             }
             
             try testRecordingEqualWhenWriteAfterStart(writer: DatabaseQueue())
@@ -549,18 +551,7 @@ extension GRDBTestCase {
             
             try test(
                 observation: observation,
-                scheduling: .async(onQueue: .main),
-                testValueDispatching: { XCTAssertNotNil(DispatchQueue.getSpecific(key: key)) })
-        }
-        
-        do {
-            let queue = DispatchQueue(label: "custom")
-            let key = DispatchSpecificKey<()>()
-            queue.setSpecific(key: key, value: ())
-            
-            try test(
-                observation: observation,
-                scheduling: .async(onQueue: queue),
+                scheduling: .deferred,
                 testValueDispatching: { XCTAssertNotNil(DispatchQueue.getSpecific(key: key)) })
         }
     }
@@ -568,14 +559,15 @@ extension GRDBTestCase {
     func assertValueObservation<Reducer: ValueReducer, Failure: Error>(
         _ observation: ValueObservation<Reducer>,
         fails testFailure: (Failure, any DatabaseWriter) throws -> Void,
+        isolation: isolated any Actor = #isolation,
         setup: (Database) throws -> Void,
         file: StaticString = #file,
-        line: UInt = #line)
-        throws
-    {
+        line: UInt = #line,
+    ) throws {
         func test(
             observation: ValueObservation<Reducer>,
-            scheduling scheduler: some ValueObservationScheduler,
+            scheduling: ValueObservationScheduling,
+            isolation: isolated any Actor,
             description: String,
             testErrorDispatching: @escaping () -> Void) throws
         {
@@ -584,7 +576,8 @@ extension GRDBTestCase {
                 
                 let recorder = observation.record(
                     in: writer,
-                    scheduling: scheduler,
+                    scheduling: scheduling,
+                    isolation: isolation,
                     onError: { _ in testErrorDispatching() })
                 
                 let (_, error) = try wait(for: recorder.failure(), timeout: 5, description: description)
@@ -607,6 +600,7 @@ extension GRDBTestCase {
             try test(
                 observation: observation,
                 scheduling: .immediate,
+                isolation: isolation,
                 description: "Immediate scheduling",
                 testErrorDispatching: { XCTAssertNotNil(DispatchQueue.getSpecific(key: key)) })
         }
@@ -617,20 +611,9 @@ extension GRDBTestCase {
             
             try test(
                 observation: observation,
-                scheduling: .async(onQueue: .main),
-                description: "Async on main queue scheduling",
-                testErrorDispatching: { XCTAssertNotNil(DispatchQueue.getSpecific(key: key)) })
-        }
-        
-        do {
-            let queue = DispatchQueue(label: "custom")
-            let key = DispatchSpecificKey<()>()
-            queue.setSpecific(key: key, value: ())
-            
-            try test(
-                observation: observation,
-                scheduling: .async(onQueue: queue),
-                description: "Async on custom queue scheduling",
+                scheduling: .deferred,
+                isolation: isolation,
+                description: "Async scheduling",
                 testErrorDispatching: { XCTAssertNotNil(DispatchQueue.getSpecific(key: key)) })
         }
     }

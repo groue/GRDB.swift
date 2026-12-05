@@ -1,7 +1,7 @@
 import XCTest
 import GRDB
 
-class ValueObservationMapTests: GRDBTestCase {
+@MainActor class ValueObservationMapTests: GRDBTestCase {
     func testMap() throws {
         let valueObservation = ValueObservation
             .trackingConstantRegion(Table("t").fetchCount)
@@ -12,11 +12,11 @@ class ValueObservationMapTests: GRDBTestCase {
             records: ["0", "1", "2"],
             setup: { db in
                 try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        },
+            },
             recordedUpdates: { db in
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
                 try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
-        })
+            })
     }
     
     func testMapPreservesConfiguration() {

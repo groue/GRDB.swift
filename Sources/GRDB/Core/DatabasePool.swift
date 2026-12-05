@@ -738,28 +738,28 @@ extension DatabasePool: DatabaseReader {
     
     public func _add<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable {
         if configuration.readonly {
             // The easy case: the database does not change
             return _addReadOnly(
                 observation: observation,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onChange: onChange)
             
         } else if observation.requiresWriteAccess {
             // Observe from the writer database connection.
             return _addWriteOnly(
                 observation: observation,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onChange: onChange)
             
         } else {
             // DatabasePool can perform concurrent observation
             return _addConcurrent(
                 observation: observation,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onChange: onChange)
         }
     }
@@ -768,7 +768,7 @@ extension DatabasePool: DatabaseReader {
     /// the writer.
     private func _addConcurrent<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable {
         assert(!configuration.readonly, "Use _addReadOnly(observation:) instead")
