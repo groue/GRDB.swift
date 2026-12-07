@@ -943,12 +943,13 @@ extension SQLExpression {
     
     // TODO: add missing pure functions:
     // https://www.sqlite.org/lang_aggfunc.html
-    // https://www.sqlite.org/lang_datefunc.html
     // https://www.sqlite.org/lang_mathfunc.html
     private static let knownPureFunctions: Set<String> = [
         "ABS",
         "CHAR",
         "COALESCE",
+        "DATE",
+        "DATETIME",
         "GLOB",
         "HEX",
         "IFNULL",
@@ -976,6 +977,7 @@ extension SQLExpression {
         "JSONB_REMOVE",
         "JSONB_REPLACE",
         "JSONB_SET",
+        "JULIANDAY",
         "LENGTH",
         "LIKE",
         "LIKELIHOOD",
@@ -994,10 +996,14 @@ extension SQLExpression {
         "SQLITE_COMPILEOPTION_USED",
         "SQLITE_SOURCE_ID",
         "SQLITE_VERSION",
+        "STRFTIME",
         "SUBSTR",
+        "TIME",
+        "TIMEDIFF",
         "TRIM",
         "TYPEOF",
         "UNICODE",
+        "UNIXEPOCH",
         "UNLIKELY",
         "UPPER",
         "ZEROBLOB",
@@ -2225,8 +2231,10 @@ extension SQLExpressible where Self == Column {
 /// - ``max(_:filter:)``
 /// - ``sum(_:filter:)``
 /// - ``sum(_:orderBy:filter:)``
+/// - ``timeDiff(_:_:)``
 /// - ``total(_:filter:)``
 /// - ``total(_:orderBy:filter:)``
+/// - ``unixEpoch(_:_:)``
 /// - ``uppercased``
 /// - ``SQLDateModifier``
 ///

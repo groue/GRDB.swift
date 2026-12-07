@@ -154,6 +154,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **New**: `sum(_:orderBy:filter:)` and `total(_:orderBy:filter:)` are available with the system SQLite, from iOS 26, macOS 26, tvOS 26, watchOS 26, and visionOS 26.
 - **New**: Asynchronous database accesses accept `sending` closures and return `sending` results, instead of requiring `Sendable` closures and results. Some callback-based database accesses (with completion blocks) are improved in the same way (`asyncRead(_:)`, `asyncMigrate(_:completion:)`, `writePublisher(receiveOn:updates:thenRead:)`, etc.)
 - **New**: `ValueObservation` and `SharedValueObservation` can be started from any actor, not only the main actor, and notify fresh values on this actor.
+- **New**: SQLite date and time additions: the `unixEpoch` and `timeDiff` functions, the `auto`, `julianDay`, `subsecond`, `ceiling`, and `floor` date modifiers, and, with custom SQLite builds and SQLCipher, the `endOfDay`, `endOfMonth`, and `endOfYear` date modifiers. Other date modifiers can be created from their SQL text with `SQLDateModifier(rawValue:)`.
 - **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
