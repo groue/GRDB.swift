@@ -180,8 +180,6 @@ extension Database {
     
     /// Returns information about a table or a view
     func table(for table: DatabaseObjectID) throws -> TableInfo? {
-        // Maybe SQLCipher is too old: check actual version
-        GRDBPrecondition(sqlite3_libversion_number() >= 3037000, "SQLite 3.37+ required")
         return try _table(for: table)
     }
 #else
@@ -603,15 +601,11 @@ extension Database {
     private func fetchTableHasRowID(_ table: DatabaseObjectID) throws -> Bool {
         // Prefer PRAGMA table_list if available
 #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Maybe SQLCipher is too old: check actual version
-        if sqlite3_libversion_number() >= 3037000 {
-            return try self.table(for: table)!.isWithoutRowIDTable == false
-        }
+        return try self.table(for: table)!.isWithoutRowIDTable == false
 #else
         if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
             return try self.table(for: table)!.isWithoutRowIDTable == false
         }
-#endif
         
         // To check if the table has a rowid, we compile a statement that
         // selects the `rowid` column. If compilation fails, we assume that the
@@ -633,6 +627,7 @@ extension Database {
         let code = sqlite3_prepare_v2(sqliteConnection, sql, -1, &statement, nil)
         defer { sqlite3_finalize(statement) }
         return code == SQLITE_OK
+#endif
     }
     
     /// The indexes on table named `tableName`.

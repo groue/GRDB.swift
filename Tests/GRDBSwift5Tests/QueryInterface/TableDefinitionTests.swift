@@ -47,9 +47,6 @@ class TableDefinitionTests: GRDBTestCase {
     }
 
     func testStrictTableCreationOption() throws {
-        guard Database.sqliteLibVersionNumber >= 3037000 else {
-            throw XCTSkip("STRICT tables are not available")
-        }
         #if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
         guard #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) else {
             throw XCTSkip("STRICT tables are not available")

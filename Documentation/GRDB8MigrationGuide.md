@@ -28,7 +28,7 @@ GRDB requirements have been bumped:
 - **tvOS 15.0+** (was tvOS 13.0+)
 - **watchOS 9.0+** (was watchOS 7.0+)
 - **SQLite 3.36.0+** (was SQLite 3.20.0+)
-- **SQLCipher 4.5+** (was SQLCipher 3.4+)
+- **SQLCipher 4.5.1+** (was SQLCipher 3.4+)
 
 ## CocoaPods is no Longer Supported
 
