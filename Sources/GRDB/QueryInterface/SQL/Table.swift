@@ -1568,7 +1568,7 @@ extension Table {
     /// - returns: The number of deleted rows
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     @discardableResult
-    public func deleteAll(_ db: Database) throws -> Int {
+    public func deleteAll(_ db: Database) throws -> Int64 {
         try all().deleteAll(db)
     }
 }
@@ -1699,7 +1699,7 @@ extension Table {
     public func deleteAll(
         _ db: Database,
         keys: some Collection<some DatabaseValueConvertible>
-    ) throws -> Int {
+    ) throws -> Int64 {
         if keys.isEmpty {
             // Avoid hitting the database
             return 0
@@ -1776,7 +1776,7 @@ where RowDecoder: Identifiable,
     public func deleteAll(
         _ db: Database,
         ids: some Collection<RowDecoder.ID>
-    ) throws -> Int {
+    ) throws -> Int64 {
         if ids.isEmpty {
             // Avoid hitting the database
             return 0
@@ -1857,7 +1857,10 @@ extension Table {
     ///     - keys: An array of key dictionaries.
     /// - returns: The number of deleted rows.
     @discardableResult
-    public func deleteAll(_ db: Database, keys: [[String: (any DatabaseValueConvertible)?]]) throws -> Int {
+    public func deleteAll(
+        _ db: Database,
+        keys: [[String: (any DatabaseValueConvertible)?]]
+    ) throws -> Int64 {
         if keys.isEmpty {
             // Avoid hitting the database
             return 0
@@ -1933,7 +1936,7 @@ extension Table {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         assignment: (DatabaseComponents) throws -> ColumnAssignment
-    ) throws -> Int
+    ) throws -> Int64
     where RowDecoder: TableRecord
     {
         try updateAll(db, onConflict: conflictResolution, [assignment(RowDecoder.databaseComponents)])
@@ -1969,7 +1972,7 @@ extension Table {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         assignments: (DatabaseComponents) throws -> [ColumnAssignment]
-    ) throws -> Int
+    ) throws -> Int64
     where RowDecoder: TableRecord
     {
         try updateAll(db, onConflict: conflictResolution, assignments(RowDecoder.databaseComponents))
@@ -1998,7 +2001,7 @@ extension Table {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         _ assignments: [ColumnAssignment])
-    throws -> Int
+    throws -> Int64
     {
         try all().updateAll(db, onConflict: conflictResolution, assignments)
     }
@@ -2026,7 +2029,7 @@ extension Table {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         _ assignments: ColumnAssignment...)
-    throws -> Int
+    throws -> Int64
     {
         try updateAll(db, onConflict: conflictResolution, assignments)
     }

@@ -4550,7 +4550,7 @@ try Player.customRequest().fetchAll(db) // [Player]
 Encryption
 ==========
 
-**GRDB can encrypt your database with [SQLCipher](https://www.zetetic.net/sqlcipher/) v4.5+.**
+**GRDB can encrypt your database with [SQLCipher](https://www.zetetic.net/sqlcipher/) v4.5.1+.**
 
 To use SQLCipher with the [Swift Package Manager](https://swift.org/package-manager/), enable the `SQLCipher` trait of the GRDB package. It takes precedence over the `SystemSQLite` trait, which is enabled by default, and possibly by other packages of your project.
 

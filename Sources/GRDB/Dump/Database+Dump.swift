@@ -325,14 +325,11 @@ extension Database {
     
     private func isShadowTable(_ tableName: String) throws -> Bool {
 #if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
-        // Maybe SQLCipher is too old: check actual version
-        if Database.sqliteLibVersionNumber >= 3037000 {
-            guard let table = try table(tableName) else {
-                // Not a table
-                return false
-            }
-            return table.kind == .shadow
+        guard let table = try table(tableName) else {
+            // Not a table
+            return false
         }
+        return table.kind == .shadow
 #else
         if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
             guard let table = try table(tableName) else {
@@ -341,9 +338,9 @@ extension Database {
             }
             return table.kind == .shadow
         }
-#endif
         // Don't know
         return false
+#endif
     }
 }
 

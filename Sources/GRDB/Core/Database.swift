@@ -236,9 +236,17 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// successful INSERT, UPDATE or DELETE statement.
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/c3ref/changes.html>
-    public var changesCount: Int {
+    public var changesCount: Int64 {
         SchedulingWatchdog.preconditionValidQueue(self)
-        return Int(sqlite3_changes(sqliteConnection))
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+        return sqlite3_changes64(sqliteConnection)
+#else
+        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
+            return sqlite3_changes64(sqliteConnection)
+        } else {
+            return Int64(sqlite3_changes(sqliteConnection))
+        }
+#endif
     }
     
     /// The total number of rows modified, inserted or deleted by all successful
@@ -246,9 +254,17 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// opened.
     ///
     /// Related SQLite documentation: <https://www.sqlite.org/c3ref/total_changes.html>
-    public var totalChangesCount: Int {
+    public var totalChangesCount: Int64 {
         SchedulingWatchdog.preconditionValidQueue(self)
-        return Int(sqlite3_total_changes(sqliteConnection))
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+        return sqlite3_total_changes64(sqliteConnection)
+#else
+        if #available(iOS 15.4, macOS 12.4, tvOS 15.4, *) { // SQLite 3.37+
+            return sqlite3_total_changes64(sqliteConnection)
+        } else {
+            return Int64(sqlite3_total_changes(sqliteConnection))
+        }
+#endif
     }
     
     /// A Boolean value indicating whether the database connection is currently
@@ -1986,7 +2002,7 @@ extension Database: Sendable { }
 
 extension Database {
     /// Returns the count of changes executed by one statement execution.
-    func countChanges<T>(_ count: inout Int, forTable tableName: String, updates: () throws -> T) throws -> T {
+    func countChanges<T>(_ count: inout Int64, forTable tableName: String, updates: () throws -> T) throws -> T {
         // Database.changesCount calls sqlite3_changes(), whose documentation says:
         //
         // > https://sqlite.org/c3ref/changes.html
