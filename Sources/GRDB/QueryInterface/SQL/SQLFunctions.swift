@@ -422,82 +422,221 @@ extension SQLSpecificExpressible {
 
 /// A date modifier for SQLite date functions.
 ///
+/// For example:
+///
+/// ```swift
+/// // DATETIME(date, '1 days', 'start of day')
+/// dateTime(Column("date"), .day(1), .startOfDay)
+/// ```
+///
+/// To use a modifier that has no dedicated static member, create it
+/// from its SQL text with ``init(rawValue:)``:
+///
+/// ```swift
+/// // DATETIME(date, '+0001-02-03 04:05:06')
+/// dateTime(
+///     Column("date"),
+///     SQLDateModifier(rawValue: "+0001-02-03 04:05:06"))
+/// ```
+///
 /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
-public enum SQLDateModifier: SQLSpecificExpressible, Sendable {
-    /// Adds the specified amount of seconds
-    case second(Double)
+public struct SQLDateModifier: RawRepresentable, SQLSpecificExpressible, Sendable {
+    /// The SQL text of the modifier, such as `"1 days"`.
+    public let rawValue: String
     
-    /// Adds the specified amount of minutes
-    case minute(Int)
-    
-    /// Adds the specified amount of hours
-    case hour(Int)
-    
-    /// Adds the specified amount of days
-    case day(Int)
-    
-    /// Adds the specified amount of months
-    case month(Int)
-    
-    /// Adds the specified amount of years
-    case year(Int)
-    
-    /// Shifts the date backwards to the beginning of the current day
-    case startOfDay
-    
-    /// Shifts the date backwards to the beginning of the current month
-    case startOfMonth
-    
-    /// Shifts the date backwards to the beginning of the current year
-    case startOfYear
-    
-    /// See <https://www.sqlite.org/lang_datefunc.html>
-    case weekday(Int)
-    
-    /// See <https://www.sqlite.org/lang_datefunc.html>
-    case unixEpoch
-    
-    /// See <https://www.sqlite.org/lang_datefunc.html>
-    case localTime
-    
-    /// See <https://www.sqlite.org/lang_datefunc.html>
-    case utc
+    /// Creates a date modifier from its SQL text.
+    ///
+    /// For example:
+    ///
+    /// ```swift
+    /// let modifier = SQLDateModifier(rawValue: "+0001-02-03")
+    /// ```
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
     
     public var sqlExpression: SQLExpression {
         rawValue.sqlExpression
     }
     
-    var rawValue: String {
-        switch self {
-        case let .day(value):
-            return "\(value) days"
-        case let .hour(value):
-            return "\(value) hours"
-        case let .minute(value):
-            return "\(value) minutes"
-        case let .second(value):
-            return "\(value) seconds"
-        case let .month(value):
-            return "\(value) months"
-        case let .year(value):
-            return "\(value) years"
-        case .startOfMonth:
-            return "start of month"
-        case .startOfYear:
-            return "start of year"
-        case .startOfDay:
-            return "start of day"
-        case let .weekday(value):
-            return "weekday \(value)"
-        case .unixEpoch:
-            return "unixepoch"
-        case .localTime:
-            return "localtime"
-        case .utc:
-            return "utc"
-        }
+    /// Adds `value` seconds to the date.
+    public static func second(_ value: Double) -> Self {
+        Self(rawValue: "\(value) seconds")
     }
+    
+    /// Adds `value` minutes to the date.
+    public static func minute(_ value: Int) -> Self {
+        Self(rawValue: "\(value) minutes")
+    }
+    
+    /// Adds `value` hours to the date.
+    public static func hour(_ value: Int) -> Self {
+        Self(rawValue: "\(value) hours")
+    }
+    
+    /// Adds `value` days to the date.
+    public static func day(_ value: Int) -> Self {
+        Self(rawValue: "\(value) days")
+    }
+    
+    /// Adds `value` months to the date.
+    public static func month(_ value: Int) -> Self {
+        Self(rawValue: "\(value) months")
+    }
+    
+    /// Adds `value` years to the date.
+    public static func year(_ value: Int) -> Self {
+        Self(rawValue: "\(value) years")
+    }
+    
+    /// Shifts the date backward to the beginning of the current day.
+    public static let startOfDay = Self(rawValue: "start of day")
+    
+    /// Shifts the date backward to the beginning of the current month.
+    public static let startOfMonth = Self(rawValue: "start of month")
+    
+    /// Shifts the date backward to the beginning of the current year.
+    public static let startOfYear = Self(rawValue: "start of year")
+    
+    /// Shifts the date forward to the next date whose weekday number is
+    /// `value`, with Sunday as 0. The date is unchanged if it already
+    /// has this weekday.
+    ///
+    /// A negative `value` shifts the date backward instead, to the
+    /// previous date whose weekday number is `-value`. Negative values
+    /// require SQLite 3.54+.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static func weekday(_ value: Int) -> Self {
+        Self(rawValue: "weekday \(value)")
+    }
+    
+    /// Interprets a numeric date as a Unix timestamp.
+    ///
+    /// This modifier must be the first one.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let unixEpoch = Self(rawValue: "unixepoch")
+    
+    /// See <https://www.sqlite.org/lang_datefunc.html>
+    public static let localTime = Self(rawValue: "localtime")
+    
+    /// See <https://www.sqlite.org/lang_datefunc.html>
+    public static let utc = Self(rawValue: "utc")
 }
+
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+extension SQLDateModifier {
+    /// Interprets a numeric date as a Julian day number or a Unix
+    /// timestamp, depending on its magnitude.
+    ///
+    /// This modifier must be the first one.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let auto = Self(rawValue: "auto")
+    
+    /// Interprets a numeric date as a Julian day number.
+    ///
+    /// This modifier must be the first one.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let julianDay = Self(rawValue: "julianday")
+    
+    /// Increases the resolution of the result from seconds
+    /// to milliseconds.
+    ///
+    /// This modifier affects ``dateTime(_:_:)`` and ``unixEpoch(_:_:)``.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let subsecond = Self(rawValue: "subsecond")
+    
+    /// Resolves a nonexistent date produced by the preceding
+    /// ``month(_:)`` or ``year(_:)`` modifier by rolling over into the
+    /// next month: 2023-12-31 plus 2 months gives 2024-03-02.
+    ///
+    /// Month and year shifts behave this way by default. This modifier
+    /// must immediately follow the shift it applies to.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let ceiling = Self(rawValue: "ceiling")
+    
+    /// Resolves a nonexistent date produced by the preceding
+    /// ``month(_:)`` or ``year(_:)`` modifier by picking the last day of
+    /// the target month: 2023-12-31 plus 2 months gives 2024-02-29.
+    ///
+    /// This modifier must immediately follow the shift it applies to.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let floor = Self(rawValue: "floor")
+    
+    /// Shifts the date forward to the last millisecond of the
+    /// current day.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let endOfDay = Self(rawValue: "end of day")
+    
+    /// Shifts the date forward to the last millisecond of the
+    /// current month.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let endOfMonth = Self(rawValue: "end of month")
+    
+    /// Shifts the date forward to the last millisecond of the
+    /// current year.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    public static let endOfYear = Self(rawValue: "end of year")
+}
+#else
+extension SQLDateModifier {
+    /// Interprets a numeric date as a Julian day number or a Unix
+    /// timestamp, depending on its magnitude.
+    ///
+    /// This modifier must be the first one.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    @available(iOS 16, macOS 13.2, tvOS 17, *) // SQLite 3.38+
+    public static let auto = Self(rawValue: "auto")
+    
+    /// Interprets a numeric date as a Julian day number.
+    ///
+    /// This modifier must be the first one.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    @available(iOS 16, macOS 13.2, tvOS 17, *) // SQLite 3.38+
+    public static let julianDay = Self(rawValue: "julianday")
+    
+    /// Increases the resolution of the result from seconds
+    /// to milliseconds.
+    ///
+    /// This modifier affects ``dateTime(_:_:)`` and ``unixEpoch(_:_:)``.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    @available(anyAppleOS 26, *) // SQLite 3.42+
+    public static let subsecond = Self(rawValue: "subsecond")
+    
+    /// Resolves a nonexistent date produced by the preceding
+    /// ``month(_:)`` or ``year(_:)`` modifier by rolling over into the
+    /// next month: 2023-12-31 plus 2 months gives 2024-03-02.
+    ///
+    /// Month and year shifts behave this way by default. This modifier
+    /// must immediately follow the shift it applies to.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    @available(anyAppleOS 26, *) // SQLite 3.46+
+    public static let ceiling = Self(rawValue: "ceiling")
+    
+    /// Resolves a nonexistent date produced by the preceding
+    /// ``month(_:)`` or ``year(_:)`` modifier by picking the last day of
+    /// the target month: 2023-12-31 plus 2 months gives 2024-02-29.
+    ///
+    /// This modifier must immediately follow the shift it applies to.
+    ///
+    /// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+    @available(anyAppleOS 26, *) // SQLite 3.46+
+    public static let floor = Self(rawValue: "floor")
+}
+#endif
 
 /// The `JULIANDAY` SQL function.
 ///
@@ -534,3 +673,77 @@ public func julianDay(_ value: some SQLSpecificExpressible, _ modifiers: SQLDate
 public func dateTime(_ value: some SQLSpecificExpressible, _ modifiers: SQLDateModifier...) -> SQLExpression {
     .function("DATETIME", [value.sqlExpression] + modifiers.map(\.sqlExpression))
 }
+
+// MARK: UNIXEPOCH(...)
+
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+/// The `UNIXEPOCH` SQL function.
+///
+/// For example:
+///
+/// ```swift
+/// // UNIXEPOCH(date)
+/// unixEpoch(Column("date"))
+///
+/// // UNIXEPOCH(date, '1 days')
+/// unixEpoch(Column("date"), .day(1))
+/// ```
+///
+/// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+public func unixEpoch(_ value: some SQLSpecificExpressible, _ modifiers: SQLDateModifier...) -> SQLExpression {
+    .function("UNIXEPOCH", [value.sqlExpression] + modifiers.map(\.sqlExpression))
+}
+
+/// The `TIMEDIFF` SQL function.
+///
+/// For example:
+///
+/// ```swift
+/// // TIMEDIFF(endDate, startDate)
+/// timeDiff(Column("endDate"), Column("startDate"))
+/// ```
+///
+/// The result is a string such as `"+0000-11-06 00:00:00.000"`, which
+/// describes the time to add to `rhs` in order to obtain `lhs`.
+///
+/// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+public func timeDiff(_ lhs: some SQLSpecificExpressible, _ rhs: some SQLSpecificExpressible) -> SQLExpression {
+    .function("TIMEDIFF", [lhs.sqlExpression, rhs.sqlExpression])
+}
+#else
+/// The `UNIXEPOCH` SQL function.
+///
+/// For example:
+///
+/// ```swift
+/// // UNIXEPOCH(date)
+/// unixEpoch(Column("date"))
+///
+/// // UNIXEPOCH(date, '1 days')
+/// unixEpoch(Column("date"), .day(1))
+/// ```
+///
+/// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+@available(iOS 16, macOS 13.2, tvOS 17, *) // SQLite 3.38+
+public func unixEpoch(_ value: some SQLSpecificExpressible, _ modifiers: SQLDateModifier...) -> SQLExpression {
+    .function("UNIXEPOCH", [value.sqlExpression] + modifiers.map(\.sqlExpression))
+}
+
+/// The `TIMEDIFF` SQL function.
+///
+/// For example:
+///
+/// ```swift
+/// // TIMEDIFF(endDate, startDate)
+/// timeDiff(Column("endDate"), Column("startDate"))
+/// ```
+///
+/// The result is a string such as `"+0000-11-06 00:00:00.000"`, which
+/// describes the time to add to `rhs` in order to obtain `lhs`.
+///
+/// Related SQLite documentation: <https://www.sqlite.org/lang_datefunc.html>
+@available(anyAppleOS 26, *) // SQLite 3.43+
+public func timeDiff(_ lhs: some SQLSpecificExpressible, _ rhs: some SQLSpecificExpressible) -> SQLExpression {
+    .function("TIMEDIFF", [lhs.sqlExpression, rhs.sqlExpression])
+}
+#endif

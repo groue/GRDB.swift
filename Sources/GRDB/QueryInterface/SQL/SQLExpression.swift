@@ -2225,8 +2225,10 @@ extension SQLExpressible where Self == Column {
 /// - ``max(_:filter:)``
 /// - ``sum(_:filter:)``
 /// - ``sum(_:orderBy:filter:)``
+/// - ``timeDiff(_:_:)``
 /// - ``total(_:filter:)``
 /// - ``total(_:orderBy:filter:)``
+/// - ``unixEpoch(_:_:)``
 /// - ``uppercased``
 /// - ``SQLDateModifier``
 ///

@@ -409,4 +409,198 @@ class FoundationDateTests : GRDBTestCase {
             try assert(db, dateTime(dbDate, .startOfMonth, .month(+1), .day(-1)), equal: "2013-01-31 00:00:00")
         }
     }
+    
+    func testDateModifierRawValue() throws {
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<String> = """
+                SELECT \(dateTime("2026-12-07".databaseValue, SQLDateModifier(rawValue: "1 days")))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "2026-12-08 00:00:00")
+        }
+    }
+    
+    func testDateModifierRawValue_signedDateTime() throws {
+        guard Database.sqliteLibVersionNumber >= 3043000 else {
+            throw XCTSkip("±YYYY-MM-DD date modifiers are not available")
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<String> = """
+                SELECT \(dateTime("2026-12-07".databaseValue, SQLDateModifier(rawValue: "+0001-02-03 04:05:06")))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "2028-02-10 04:05:06")
+        }
+    }
+    
+    func testDateModifierAuto() throws {
+        guard Database.sqliteLibVersionNumber >= 3038000 else {
+            throw XCTSkip("auto date modifier is not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(iOS 16, macOS 13.2, tvOS 17, *) else {
+            throw XCTSkip("auto date modifier is not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let unixRequest: SQLRequest<String> = """
+                SELECT \(dateTime(1765112712.databaseValue, .auto))
+                """
+            try XCTAssertEqual(unixRequest.fetchOne(db), "2025-12-07 13:05:12")
+            
+            let julianRequest: SQLRequest<String> = """
+                SELECT \(dateTime(2461016.5.databaseValue, .auto))
+                """
+            try XCTAssertEqual(julianRequest.fetchOne(db), "2025-12-07 00:00:00")
+        }
+    }
+    
+    func testDateModifierJulianDay() throws {
+        guard Database.sqliteLibVersionNumber >= 3038000 else {
+            throw XCTSkip("julianday date modifier is not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(iOS 16, macOS 13.2, tvOS 17, *) else {
+            throw XCTSkip("julianday date modifier is not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<String> = """
+                SELECT \(dateTime(2461016.5.databaseValue, .julianDay))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "2025-12-07 00:00:00")
+        }
+    }
+    
+    func testDateModifierSubsecond() throws {
+        guard Database.sqliteLibVersionNumber >= 3042000 else {
+            throw XCTSkip("subsecond date modifier is not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(anyAppleOS 26, *) else {
+            throw XCTSkip("subsecond date modifier is not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<String> = """
+                SELECT \(dateTime("2026-12-07 12:00:00.123".databaseValue, .subsecond))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "2026-12-07 12:00:00.123")
+        }
+    }
+    
+    func testDateModifierCeilingAndFloor() throws {
+        guard Database.sqliteLibVersionNumber >= 3046000 else {
+            throw XCTSkip("ceiling and floor date modifiers are not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(anyAppleOS 26, *) else {
+            throw XCTSkip("ceiling and floor date modifiers are not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let ceilingRequest: SQLRequest<String> = """
+                SELECT \(dateTime("2026-01-31".databaseValue, .month(1), .ceiling))
+                """
+            try XCTAssertEqual(ceilingRequest.fetchOne(db), "2026-03-03 00:00:00")
+            
+            let floorRequest: SQLRequest<String> = """
+                SELECT \(dateTime("2026-01-31".databaseValue, .month(1), .floor))
+                """
+            try XCTAssertEqual(floorRequest.fetchOne(db), "2026-02-28 00:00:00")
+        }
+    }
+    
+    func testDateModifierEndOf() throws {
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        throw XCTSkip("end of date modifiers are not available")
+#else
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let date = "2026-12-07 13:45:12".databaseValue
+            
+            let dayRequest: SQLRequest<String> = """
+                SELECT \(dateTime(date, .endOfDay))
+                """
+            try XCTAssertEqual(dayRequest.fetchOne(db), "2026-12-07 23:59:59")
+            
+            let monthRequest: SQLRequest<String> = """
+                SELECT \(dateTime(date, .endOfMonth))
+                """
+            try XCTAssertEqual(monthRequest.fetchOne(db), "2026-12-31 23:59:59")
+            
+            let yearRequest: SQLRequest<String> = """
+                SELECT \(dateTime(date, .endOfYear))
+                """
+            try XCTAssertEqual(yearRequest.fetchOne(db), "2026-12-31 23:59:59")
+        }
+#endif
+    }
+    
+    func testDateModifierNegativeWeekday() throws {
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        throw XCTSkip("negative weekday date modifiers are not available")
+#else
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            // 2026-12-07 is a Monday. Previous Friday is 2026-12-04.
+            let request: SQLRequest<String> = """
+                SELECT \(dateTime("2026-12-07".databaseValue, .weekday(-5)))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "2026-12-04 00:00:00")
+        }
+#endif
+    }
+    
+    func testUnixEpochSQLFunction() throws {
+        guard Database.sqliteLibVersionNumber >= 3038000 else {
+            throw XCTSkip("UNIXEPOCH is not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(iOS 16, macOS 13.2, tvOS 17, *) else {
+            throw XCTSkip("UNIXEPOCH is not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<Int> = """
+                SELECT \(unixEpoch("2026-12-07".databaseValue))
+                """
+            try XCTAssertEqual(request.fetchOne(db), 1796601600)
+            
+            let shiftedRequest: SQLRequest<Int> = """
+                SELECT \(unixEpoch("2026-12-07".databaseValue, .day(1)))
+                """
+            try XCTAssertEqual(shiftedRequest.fetchOne(db), 1796601600 + 86400)
+        }
+    }
+    
+    func testTimeDiffSQLFunction() throws {
+        guard Database.sqliteLibVersionNumber >= 3043000 else {
+            throw XCTSkip("TIMEDIFF is not available")
+        }
+#if !GRDBCUSTOMSQLITE && !SQLITE_HAS_CODEC
+        guard #available(anyAppleOS 26, *) else {
+            throw XCTSkip("TIMEDIFF is not available")
+        }
+#endif
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            let request: SQLRequest<String> = """
+                SELECT \(timeDiff("2026-12-07".databaseValue, "2026-01-01".databaseValue))
+                """
+            try XCTAssertEqual(request.fetchOne(db), "+0000-11-06 00:00:00.000")
+        }
+    }
 }

@@ -3944,9 +3944,9 @@ GRDB comes with a Swift version of many SQLite [built-in operators](https://sqli
 
 GRDB comes with a Swift version of many SQLite [built-in functions](https://sqlite.org/lang_corefunc.html), listed below. But not all: see [Embedding SQL in Query Interface Requests] for a way to add support for missing SQL functions.
 
-- `ABS`, `AVG`, `COALESCE`, `COUNT`, `DATETIME`, `JULIANDAY`, `LENGTH`, `MAX`, `MIN`, `SUM`, `TOTAL`:
+- `ABS`, `AVG`, `COALESCE`, `COUNT`, `DATETIME`, `JULIANDAY`, `LENGTH`, `MAX`, `MIN`, `SUM`, `TIMEDIFF`, `TOTAL`, `UNIXEPOCH`:
     
-    Those are based on the `abs`, `average`, `coalesce`, `count`, `dateTime`, `julianDay`, `length`, `max`, `min`, `sum`, and `total` Swift functions:
+    Those are based on the `abs`, `average`, `coalesce`, `count`, `dateTime`, `julianDay`, `length`, `max`, `min`, `sum`, `timeDiff`, `total`, and `unixEpoch` Swift functions:
     
     ```swift
     // SELECT MIN(score), MAX(score) FROM player
@@ -3962,7 +3962,7 @@ GRDB comes with a Swift version of many SQLite [built-in functions](https://sqli
     Game.select { julianDay($0.date, .startOfYear) }
     ```
     
-    For more information about the functions `dateTime` and `julianDay`, see [Date And Time Functions](https://www.sqlite.org/lang_datefunc.html).
+    For more information about the functions `dateTime`, `julianDay`, `timeDiff`, and `unixEpoch`, see [Date And Time Functions](https://www.sqlite.org/lang_datefunc.html).
 
 - `CAST`
 
