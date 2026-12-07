@@ -276,4 +276,3 @@ extension ValueObservationScheduler where Self == UnsafeDirectValueObservationSc
         UnsafeDirectValueObservationScheduler(isImmediate: immediate)
     }
 }
-
