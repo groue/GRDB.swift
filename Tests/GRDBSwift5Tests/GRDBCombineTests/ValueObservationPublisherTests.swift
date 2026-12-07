@@ -382,7 +382,7 @@ class ValueObservationPublisherTests : XCTestCase {
         }
         
         var configuration = Configuration()
-        configuration.targetQueue = DispatchQueue(label: "crash.test", qos: .userInitiated)
+        configuration.targetQueue = DispatchQueue(label: "crash.test")
         
         let database = try DatabaseQueue(configuration: configuration)
         

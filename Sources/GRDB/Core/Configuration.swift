@@ -365,8 +365,8 @@ public struct Configuration: Sendable {
     ///
     /// The quality of service is ignored if you supply a ``targetQueue``.
     ///
-    /// The default is `userInitiated`.
-    public var qos: DispatchQoS = .userInitiated
+    /// The default is `unspecified`.
+    public var qos: DispatchQoS = .unspecified
     
     /// The effective quality of service of read-only database accesses.
     public var readQoS: DispatchQoS {

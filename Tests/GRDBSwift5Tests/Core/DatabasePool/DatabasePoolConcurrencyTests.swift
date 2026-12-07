@@ -1087,6 +1087,8 @@ class DatabasePoolConcurrencyTests: GRDBTestCase {
         
         try test(qos: .background)
         try test(qos: .userInitiated)
+        try test(qos: .userInteractive)
+        try test(qos: .unspecified)
 #endif
     }
     
