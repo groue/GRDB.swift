@@ -11,7 +11,7 @@
 // which is its `Fetcher`.
 
 /// Implementation details of `ValueReducer`.
-public protocol _ValueReducer: SendableMetatype {
+public protocol _ValueReducer<Value>: SendableMetatype {
     /// The Sendable type that fetches database values
     associatedtype Fetcher: _ValueReducerFetcher
     
@@ -45,20 +45,32 @@ public protocol _ValueReducerFetcher: Sendable {
     func fetch(_ db: Database) throws -> Value
 }
 
-/// `ValueReducer` supports ``ValueObservation``.
-///
-/// A `ValueReducer` fetches and transforms the database values
-/// observed by a ``ValueObservation``.
+/// A type that fetches and transforms the database values observed by a
+/// ``ValueObservation``.
 ///
 /// Do not declare new conformances to `ValueReducer`. Only the built-in
 /// conforming types are valid.
+///
+/// To accept any `ValueObservation` that notifies values of a given type,
+/// use `some ValueReducer<Value>` as its generic argument. For example:
+///
+/// ```swift
+/// /// Accepts an observation of `[Player]`.
+/// func observePlayers(
+///     _ observation: ValueObservation<some ValueReducer<[Player]>>
+/// ) async throws {
+///     for try await players in observation.values(in: dbQueue) {
+///         print("Fresh players: \(players)")
+///     }
+/// }
+/// ```
 ///
 /// ## Topics
 ///
 /// ### Supporting Types
 ///
 /// - ``ValueReducers``
-public protocol ValueReducer: _ValueReducer { }
+public protocol ValueReducer<Value>: _ValueReducer { }
 
 /// A namespace for concrete types that adopt the ``ValueReducer`` protocol.
 public enum ValueReducers { }
