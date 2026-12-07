@@ -15,7 +15,7 @@
     <a href="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml"><img alt="CI Status" src="https://github.com/groue/GRDB.swift/actions/workflows/CI.yml/badge.svg?branch=master"></a>
 </p>
 
-**Latest release**: November 30, 2026 • [version 7.12.1](https://github.com/groue/GRDB.swift/tree/v7.12.1) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 6 to GRDB 7](Documentation/GRDB7MigrationGuide.md)
+**Latest release**: November 30, 2026 • [version 7.12.1](https://github.com/groue/GRDB.swift/tree/v7.12.1) • [CHANGELOG](CHANGELOG.md) • [Migrating From GRDB 7 to GRDB 8](Documentation/GRDB8MigrationGuide.md)
 
 **Requirements**: iOS 15.0+ / macOS 12.0+ / tvOS 15.0+ / watchOS 9.0+ &bull; SQLite 3.36.0+ &bull; Swift 6.4+ / Xcode 27.0+
 
