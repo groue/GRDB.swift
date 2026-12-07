@@ -616,7 +616,7 @@ extension MutablePersistableRecord {
             // Nil primary key
             try dao.recordNotFound()
         }
-        var changesCount = 0
+        var changesCount: Int64 = 0
         let returned = try db.countChanges(&changesCount, forTable: type(of: self).databaseTableName) {
             try fetch(statement)
         }

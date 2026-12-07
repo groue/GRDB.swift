@@ -53,7 +53,7 @@ extension MutablePersistableRecord {
             // Nil primary key
             return false
         }
-        var changesCount = 0
+        var changesCount: Int64 = 0
         try db.countChanges(&changesCount, forTable: type(of: self).databaseTableName) {
             try statement.execute()
         }

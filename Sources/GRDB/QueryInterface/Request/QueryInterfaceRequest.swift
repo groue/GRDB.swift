@@ -633,9 +633,9 @@ extension QueryInterfaceRequest {
     /// - returns: The number of deleted rows
     /// - throws: A ``DatabaseError`` whenever an SQLite error occurs.
     @discardableResult
-    public func deleteAll(_ db: Database) throws -> Int {
+    public func deleteAll(_ db: Database) throws -> Int64 {
         let statement = try SQLQueryGenerator(relation: relation).makeDeleteStatement(db)
-        var changesCount = 0
+        var changesCount: Int64 = 0
         try db.countChanges(&changesCount, forTable: relation.source.tableName) {
             try statement.execute()
         }
@@ -874,7 +874,7 @@ extension QueryInterfaceRequest {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         assignment: (DatabaseComponents) throws -> ColumnAssignment
-    ) throws -> Int
+    ) throws -> Int64
     where RowDecoder: TableRecord
     {
         try updateAll(db, onConflict: conflictResolution, [assignment(RowDecoder.databaseComponents)])
@@ -909,7 +909,7 @@ extension QueryInterfaceRequest {
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
         assignments: (DatabaseComponents) throws -> [ColumnAssignment]
-    ) throws -> Int
+    ) throws -> Int64
     where RowDecoder: TableRecord
     {
         try updateAll(db, onConflict: conflictResolution, assignments(RowDecoder.databaseComponents))
@@ -936,8 +936,8 @@ extension QueryInterfaceRequest {
     public func updateAll(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: [ColumnAssignment]) throws -> Int
-    {
+        _ assignments: [ColumnAssignment]
+    ) throws -> Int64 {
         let conflictResolution = conflictResolution ?? defaultConflictResolutionForUpdate
         guard let updateStatement = try SQLQueryGenerator(relation: relation).makeUpdateStatement(
             db,
@@ -947,7 +947,7 @@ extension QueryInterfaceRequest {
             // database not hit
             return 0
         }
-        var changesCount = 0
+        var changesCount: Int64 = 0
         try db.countChanges(&changesCount, forTable: relation.source.tableName) {
             try updateStatement.execute()
         }
@@ -975,9 +975,8 @@ extension QueryInterfaceRequest {
     public func updateAll(
         _ db: Database,
         onConflict conflictResolution: Database.ConflictResolution? = nil,
-        _ assignments: ColumnAssignment...)
-    throws -> Int
-    {
+        _ assignments: ColumnAssignment...
+    ) throws -> Int64 {
         try updateAll(db, onConflict: conflictResolution, assignments)
     }
 }
