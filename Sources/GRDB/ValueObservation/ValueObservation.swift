@@ -75,14 +75,14 @@ enum ValueObservationTrackingMode {
 
 struct ValueObservationEvents: Refinable {
     var willStart: (@Sendable () -> Void)?
-    var willTrackRegion: (@Sendable (DatabaseRegion) -> Void)?
+    var willTrackRegion: (@Sendable (_ region: DatabaseRegion) -> Void)?
     var databaseDidChange: (@Sendable () -> Void)?
-    var didFail: (@Sendable (Error) -> Void)?
+    var didFail: (@Sendable (_ error: Error) -> Void)?
     var didCancel: (@Sendable () -> Void)?
 }
 
 typealias ValueObservationStart<T> = @Sendable (
-    _ onError: @escaping @Sendable (Error) -> Void,
+    _ onError: @escaping @Sendable (_ error: Error) -> Void,
     _ onChange: @escaping @Sendable (T) -> Void)
 -> AnyDatabaseCancellable
 
@@ -104,7 +104,7 @@ extension ValueObservation: Refinable {
     ///
     /// let cancellable = observation.start(
     ///     in: dbQueue,
-    ///     scheduling: .async(onQueue: .main))
+    ///     scheduler: .async(onQueue: .main))
     /// { error in
     ///     // handle error
     /// } onChange: { (players: [Player]) in
@@ -119,10 +119,10 @@ extension ValueObservation: Refinable {
     /// - parameter onChange: The closure to execute on receipt of a
     ///   fresh value.
     /// - returns: A DatabaseCancellable that can stop the observation.
-    @preconcurrency public func start(
+    private func start(
         in reader: any DatabaseReader,
-        scheduling scheduler: some ValueObservationScheduler,
-        onError: @escaping @Sendable (Error) -> Void,
+        scheduler: some ValueObservationScheduler,
+        onError: @escaping @Sendable (_ error: Error) -> Void,
         onChange: @escaping @Sendable (Reducer.Value) -> Void)
     -> AnyDatabaseCancellable
     where Reducer: ValueReducer
@@ -133,12 +133,12 @@ extension ValueObservation: Refinable {
         observation.events.willStart?()
         return reader._add(
             observation: observation,
-            scheduling: scheduler,
+            scheduler: scheduler,
             onChange: onChange)
     }
     
     /// Starts observing the database and notifies fresh values on the
-    /// main actor.
+    /// actor that starts the observation.
     ///
     /// The observation lasts until the returned cancellable is cancelled
     /// or deallocated.
@@ -157,12 +157,18 @@ extension ValueObservation: Refinable {
     /// }
     /// ```
     ///
-    /// By default, fresh values are dispatched asynchronously on the
-    /// main actor. Pass `.immediate` if the first value should be notified
-    /// immediately when the observation starts:
+    /// The `onError` and `onChange` closures are called on the actor that
+    /// starts the observation: they can access the state of this actor.
+    ///
+    /// By default, fresh values are notified asynchronously. Pass
+    /// `.immediate` if the first value should be notified immediately,
+    /// before this method returns:
     ///
     /// ```swift
-    /// let cancellable = observation.start(in: dbQueue, scheduling: .immediate) { error in
+    /// let cancellable = observation.start(
+    ///     in: dbQueue,
+    ///     scheduling: .immediate
+    /// ) { error in
     ///     // handle error
     /// } onChange: { (players: [Player]) in
     ///     print("Fresh players: \(players)")
@@ -170,36 +176,91 @@ extension ValueObservation: Refinable {
     /// // <- here "Fresh players" is already printed.
     /// ```
     ///
+    /// This method must be called from an actor. Calling it from
+    /// a nonisolated context triggers a compiler error:
+    ///
+    /// ```swift
+    /// nonisolated func start() {
+    ///     let observation = ValueObservation.tracking { ... }
+    ///     // ❌ call to actor-isolated instance method
+    ///     // 'start(in:scheduling:isolation:onError:onChange:)' in a
+    ///     // synchronous nonisolated context
+    ///     // ❌ 'nil' is not compatible with expected argument type
+    ///     // 'any Actor'
+    ///     let cancellable = observation.start(
+    ///         in: dbQueue, onError: ..., onChange: ...)
+    /// }
+    ///
+    /// nonisolated func start() async {
+    ///     let observation = ValueObservation.tracking { ... }
+    ///     // ❌ actor-isolated instance method
+    ///     // 'start(in:scheduling:isolation:onError:onChange:)' cannot be
+    ///     // called from outside of the actor
+    ///     // ❌ 'nil' is not compatible with expected argument type
+    ///     // 'any Actor'
+    ///     let cancellable = observation.start(
+    ///         in: dbQueue, onError: ..., onChange: ...)
+    /// }
+    /// ```
+    ///
+    /// To solve those errors, isolate the code in an actor such as
+    /// `MainActor`. Code that runs on the main thread can also use
+    /// `MainActor.assumeIsolated`. Other code can iterate the asynchronous
+    /// sequence returned by ``values(in:bufferingPolicy:)``:
+    ///
+    /// ```swift
+    /// @MainActor func start() {
+    ///     // OK
+    ///     let observation = ValueObservation.tracking { ... }
+    ///     let cancellable = observation.start(
+    ///         in: dbQueue, onError: ..., onChange: ...)
+    /// }
+    ///
+    /// nonisolated func start() async throws {
+    ///     // OK
+    ///     let observation = ValueObservation.tracking { ... }
+    ///     let values = observation.values(in: dbQueue)
+    ///     for try await value in values { ... }
+    /// }
+    /// ```
+    ///
     /// - parameter reader: A DatabaseReader.
-    /// - parameter scheduler: A ValueObservationMainActorScheduler.
-    ///   By default, fresh values are dispatched asynchronously on the
-    ///   main actor.
+    /// - parameter scheduling: Determines when fresh values are notified.
+    ///   By default, they are notified asynchronously.
+    /// - parameter isolation: The actor on which `onError` and `onChange`
+    ///   are called. By default, it is the caller's actor.
     /// - parameter onError: The closure to execute when the
     ///   observation fails.
     /// - parameter onChange: The closure to execute on receipt of a
     ///   fresh value.
     /// - returns: A DatabaseCancellable that can stop the observation.
-    @preconcurrency @MainActor public func start(
+    public func start(
         in reader: any DatabaseReader,
-        scheduling scheduler: some ValueObservationMainActorScheduler = .mainActor,
-        onError: @escaping @MainActor (Error) -> Void,
-        onChange: @escaping @MainActor (Reducer.Value) -> Void)
+        scheduling: ValueObservationScheduling = .deferred,
+        isolation: isolated any Actor = #isolation,
+        onError: @escaping (_ error: Error) -> Void,
+        onChange: @escaping (Reducer.Value) -> Void)
     -> AnyDatabaseCancellable
     where Reducer: ValueReducer
     {
-        let regularScheduler: some ValueObservationScheduler = scheduler
+        let scheduler: ValueObservationScheduler = .isolated(
+            immediate: scheduling.isImmediate,
+            isolation: isolation)
+        
+        // The callbacks are only called from the actor: either
+        // synchronously, from this method (immediate scheduling), or
+        // from the actions of the scheduler.
+        nonisolated(unsafe) let onError = onError
+        nonisolated(unsafe) let onChange = onChange
+        
         return start(
             in: reader,
-            scheduling: regularScheduler,
+            scheduler: scheduler,
             onError: { error in
-                MainActor.assumeIsolated {
-                    onError(error)
-                }
+                onError(error)
             },
             onChange: { value in
-                MainActor.assumeIsolated {
-                    onChange(value)
-                }
+                onChange(value)
             })
     }
     
@@ -227,10 +288,10 @@ extension ValueObservation: Refinable {
     public func handleEvents(
         willStart: (@Sendable () -> Void)? = nil,
         willFetch: (@Sendable () -> Void)? = nil,
-        willTrackRegion: (@Sendable (DatabaseRegion) -> Void)? = nil,
+        willTrackRegion: (@Sendable (_ region: DatabaseRegion) -> Void)? = nil,
         databaseDidChange: (@Sendable () -> Void)? = nil,
         didReceiveValue: (@Sendable (Reducer.Value) -> Void)? = nil,
-        didFail: (@Sendable (Error) -> Void)? = nil,
+        didFail: (@Sendable (_ error: Error) -> Void)? = nil,
         didCancel: (@Sendable () -> Void)? = nil)
     -> ValueObservation<ValueReducers.Trace<Reducer>>
     {
@@ -326,8 +387,36 @@ extension ValueObservation: Refinable {
     }
 }
 
+// MARK: - ValueObservationScheduling
+
+/// A value that determines when a ``ValueObservation`` notifies its fresh
+/// values, on the actor that starts the observation.
+public struct ValueObservationScheduling: Sendable {
+    /// Returns whether the initial value is immediately notified,
+    /// when the observation starts.
+    let isImmediate: Bool
+    
+    init(immediate: Bool) {
+        self.isImmediate = immediate
+    }
+    
+    /// When the `start` method returns, the first value has not been notified.
+    public static var deferred: Self {
+        ValueObservationScheduling(immediate: false)
+    }
+    
+    /// When the `start` method returns, the first value has been notified.
+    ///
+    /// The actor that starts the observation is blocked until the first
+    /// value is fetched: use this scheduling for fast database requests only.
+    public static var immediate: Self {
+        ValueObservationScheduling(immediate: true)
+    }
+}
+
+// MARK: - AsyncSequence
+
 extension ValueObservation {
-    // MARK: - Asynchronous Observation
     /// Returns an asynchronous sequence of observed values.
     ///
     /// For example:
@@ -343,19 +432,22 @@ extension ValueObservation {
     /// ```
     ///
     /// - parameter reader: A DatabaseReader.
-    /// - parameter scheduler: A ValueObservationScheduler. By default,
-    ///   fresh values are dispatched on the cooperative thread pool.
     /// - parameter bufferingPolicy: see the documentation
     ///   of `AsyncThrowingStream`.
     public func values(
         in reader: any DatabaseReader,
-        scheduling scheduler: some ValueObservationScheduler = .task,
         bufferingPolicy: AsyncValueObservation<Reducer.Value>.BufferingPolicy = .unbounded)
     -> AsyncValueObservation<Reducer.Value>
     where Reducer: ValueReducer
     {
         AsyncValueObservation(bufferingPolicy: bufferingPolicy) { onError, onChange in
-            self.start(in: reader, scheduling: scheduler, onError: onError, onChange: onChange)
+            // The callbacks only feed an AsyncThrowingStream: perform
+            // them directly, without any extra thread hop.
+            self.start(
+                in: reader,
+                scheduler: .unsafeDirect,
+                onError: onError,
+                onChange: onChange)
         }
     }
 }
@@ -446,10 +538,103 @@ public struct AsyncValueObservation<Element: Sendable>: AsyncSequence, Sendable 
     }
 }
 
+// MARK: - Sharing an observation
+
+extension ValueObservation {
+    /// Returns a shared value observation that saves database resources by
+    /// sharing a single underlying ``ValueObservation`` subscription.
+    ///
+    /// - note: [**🔥 EXPERIMENTAL**](https://github.com/groue/GRDB.swift/blob/master/README.md#what-are-experimental-features)
+    ///
+    /// For example:
+    ///
+    /// ```swift
+    /// let observation = ValueObservation.tracking { db in
+    ///     try Player.fetchAll(db)
+    /// }
+    ///
+    /// let sharedObservation = observation.shared(in: dbQueue)
+    ///
+    /// let cancellable = sharedObservation.start { error in
+    ///     // handle error
+    /// } onChange: { (players: [Player]) in
+    ///     print("Fresh players: \(players)")
+    /// }
+    /// ```
+    ///
+    /// The underlying subscription is shared if and only if you start
+    /// observing the database from the same
+    /// `SharedValueObservation` instance:
+    ///
+    /// ```swift
+    /// // Shared
+    /// let sharedObservation = ValueObservation
+    ///     .tracking { db in ... }
+    ///     .shared(in: dbQueue)
+    /// let cancellable1 = sharedObservation.start(...)
+    /// let cancellable2 = sharedObservation.start(...)
+    ///
+    /// // NOT shared
+    /// let cancellable1 = ValueObservation
+    ///     .tracking { db in ... }
+    ///     .shared(in: dbQueue)
+    ///     .start(...)
+    /// let cancellable2 = ValueObservation
+    ///     .tracking { db in ... }
+    ///     .shared(in: dbQueue)
+    ///     .start(...)
+    /// ```
+    ///
+    /// A shared observation starts observing the database as soon as it is
+    /// subscribed. You can choose if database observation should stop, or
+    /// not, when its number of subscriptions drops down to zero, with the
+    /// `extent` parameter:
+    ///
+    /// ```swift
+    /// // The default: stops observing the database when the number of
+    /// // subscriptions drops down to zero, and restart database
+    /// // observation on the next subscription.
+    /// //
+    /// // Database errors can be recovered by resubscribing to the
+    /// // shared observation.
+    /// let sharedObservation = ValueObservation
+    ///     .tracking { db in try Player.fetchAll(db) }
+    ///     .shared(in: dbQueue, extent: .whileObserved)
+    ///
+    /// // Only stops observing the database when the shared observation
+    /// // is deinitialized, and all subscriptions are cancelled.
+    /// //
+    /// // This extent prevents the shared observation from recovering
+    /// // from database errors. To recover from database errors, create a
+    /// // new shared SharedValueObservation instance.
+    /// let sharedObservation = ValueObservation
+    ///     .tracking { db in try Player.fetchAll(db) }
+    ///     .shared(in: dbQueue, extent: .observationLifetime)
+    /// ```
+    ///
+    /// - parameter reader: A DatabaseReader.
+    /// - parameter extent: The extent of the shared database observation.
+    /// - returns: A `SharedValueObservation`
+    public func shared(
+        in reader: any DatabaseReader,
+        extent: SharedValueObservationExtent = .whileObserved,
+    ) -> SharedValueObservation<Reducer.Value>
+    where Reducer: ValueReducer
+    {
+        return SharedValueObservation(extent: extent) { immediate, onError, onChange in
+            self.start(
+                in: reader,
+                scheduler: .unsafeDirect(immediate: immediate),
+                onError: onError,
+                onChange: onChange)
+        }
+    }
+}
+
+// MARK: - Publishing Observed Values
+
 #if canImport(Combine)
 extension ValueObservation {
-    // MARK: - Publishing Observed Values
-    
     /// Returns a publisher of observed values.
     ///
     /// For example:
@@ -472,7 +657,7 @@ extension ValueObservation {
     /// main dispatch queue. You can change this behavior by providing a
     /// scheduler.
     ///
-    /// For example, the ``ValueObservationMainActorScheduler/immediate``
+    /// For example, the ``ValueObservationScheduler/immediate``
     /// scheduler notifies all values on the main dispatch queue, and
     /// notifies the first one immediately when the observation starts. The
     /// `immediate` scheduling requires that the observation starts from the
@@ -495,14 +680,14 @@ extension ValueObservation {
     /// - returns: A Combine publisher
     public func publisher(
         in reader: any DatabaseReader,
-        scheduling scheduler: some ValueObservationScheduler = .async(onQueue: .main))
-    -> DatabasePublishers.Value<Reducer.Value>
+        scheduling scheduler: some ValueObservationScheduler = .mainActor,
+    ) -> DatabasePublishers.Value<Reducer.Value>
     where Reducer: ValueReducer
     {
         DatabasePublishers.Value { (onError, onChange) in
             self.start(
                 in: reader,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onError: onError,
                 onChange: onChange)
         }

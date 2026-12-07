@@ -2,7 +2,7 @@ import XCTest
 import Dispatch
 @testable import GRDB
 
-class ValueObservationTests: GRDBTestCase {
+@MainActor class ValueObservationTests: GRDBTestCase {
     // Test passes if it compiles.
     // See <https://github.com/groue/GRDB.swift/issues/1541>
     func testStartFromAnyDatabaseReader(reader: any DatabaseReader) {
@@ -29,6 +29,23 @@ class ValueObservationTests: GRDBTestCase {
         }
     }
     
+    // Test passes if it compiles.
+    nonisolated func testNonIsolatedStartFromAnyDatabaseReader(reader: any DatabaseReader) {
+        MainActor.assumeIsolated {
+            _ = ValueObservation
+                .trackingConstantRegion { _ in }
+                .start(in: reader, onError: { _ in }, onChange: { })
+        }
+    }
+    
+    // Test passes if it compiles.
+    nonisolated func testNonIsolatedIterationFromAnyDatabaseReader(reader: any DatabaseReader) async throws {
+        let values = ValueObservation
+            .trackingConstantRegion { _ in }
+            .values(in: reader)
+        for try await _ in values { }
+    }
+    
     func testImmediateError() throws {
         struct TestError: Error { }
         
@@ -37,15 +54,15 @@ class ValueObservationTests: GRDBTestCase {
             let observation = ValueObservation.trackingConstantRegion { _ in throw TestError() }
             
             // Start observation
-            let errorMutex: Mutex<TestError?> = Mutex(nil)
+            var testError: TestError?
             _ = observation.start(
                 in: dbWriter,
                 scheduling: .immediate,
                 onError: { error in
-                    errorMutex.store(error as? TestError)
+                    testError = error as? TestError
                 },
                 onChange: { _ in })
-            XCTAssertNotNil(errorMutex.load())
+            XCTAssertNotNil(testError)
         }
         
         try test(makeDatabaseQueue())
@@ -74,15 +91,15 @@ class ValueObservationTests: GRDBTestCase {
             }
             
             // Start observation
-            let errorCaughtMutex = Mutex(false)
+            var caughtError = false
             let cancellable = observation.start(
                 in: dbWriter,
                 onError: { _ in
-                    errorCaughtMutex.store(true)
+                    caughtError = true
                     notificationExpectation.fulfill()
                 },
                 onChange: {
-                    XCTAssertFalse(errorCaughtMutex.load())
+                    XCTAssertFalse(caughtError)
                     nextErrorMutex.store(TestError())
                     notificationExpectation.fulfill()
                     // Trigger another change
@@ -93,7 +110,7 @@ class ValueObservationTests: GRDBTestCase {
             
             withExtendedLifetime(cancellable) {
                 waitForExpectations(timeout: 2, handler: nil)
-                XCTAssertTrue(errorCaughtMutex.load())
+                XCTAssertTrue(caughtError)
             }
         }
         
@@ -345,7 +362,7 @@ class ValueObservationTests: GRDBTestCase {
     
     // MARK: - Snapshot Optimization
     
-    func testDisallowedSnapshotOptimizationWithAsyncScheduler() throws {
+    func testDisallowedSnapshotOptimizationWithDeferredScheduling() throws {
         let dbPool = try makeDatabasePool()
         try dbPool.write { db in
             try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
@@ -374,18 +391,18 @@ class ValueObservationTests: GRDBTestCase {
         
         let expectation = self.expectation(description: "")
         expectation.expectedFulfillmentCount = 2
-        let observedCountsMutex: Mutex<[Int]> = Mutex([])
+        var observedCounts: [Int] = []
         let cancellable = observation.start(
             in: dbPool,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                observedCountsMutex.withLock { $0.append(count) }
+                observedCounts.append(count)
                 expectation.fulfill()
             })
         withExtendedLifetime(cancellable) {
             waitForExpectations(timeout: 2, handler: nil)
-            XCTAssertEqual(observedCountsMutex.load(), [0, 0])
+            XCTAssertEqual(observedCounts, [0, 0])
         }
     }
     
@@ -418,22 +435,22 @@ class ValueObservationTests: GRDBTestCase {
         
         let expectation = self.expectation(description: "")
         expectation.expectedFulfillmentCount = 2
-        let observedCountsMutex: Mutex<[Int]> = Mutex([])
+        var observedCounts: [Int] = []
         let cancellable = observation.start(
             in: dbPool,
             scheduling: .immediate,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                observedCountsMutex.withLock { $0.append(count) }
+                observedCounts.append(count)
                 expectation.fulfill()
             })
         withExtendedLifetime(cancellable) {
             waitForExpectations(timeout: 2, handler: nil)
-            XCTAssertEqual(observedCountsMutex.load(), [0, 0])
+            XCTAssertEqual(observedCounts, [0, 0])
         }
     }
     
-    func testAllowedSnapshotOptimizationWithAsyncScheduler() throws {
+    func testAllowedSnapshotOptimizationWithDeferredScheduling() throws {
         let dbPool = try makeDatabasePool()
         try dbPool.write { db in
             try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
@@ -472,18 +489,18 @@ class ValueObservationTests: GRDBTestCase {
         
         let expectation = self.expectation(description: "")
         expectation.expectedFulfillmentCount = expectedCounts.count
-        let observedCountsMutex: Mutex<[Int]> = Mutex([])
+        var observedCounts: [Int] = []
         let cancellable = observation.start(
             in: dbPool,
-            scheduling: .async(onQueue: .main),
+            scheduling: .deferred,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                observedCountsMutex.withLock { $0.append(count) }
+                observedCounts.append(count)
                 expectation.fulfill()
             })
         withExtendedLifetime(cancellable) {
             waitForExpectations(timeout: 2, handler: nil)
-            XCTAssertEqual(observedCountsMutex.load(), expectedCounts)
+            XCTAssertEqual(observedCounts, expectedCounts)
         }
     }
     
@@ -526,18 +543,18 @@ class ValueObservationTests: GRDBTestCase {
         
         let expectation = self.expectation(description: "")
         expectation.expectedFulfillmentCount = expectedCounts.count
-        let observedCountsMutex: Mutex<[Int]> = Mutex([])
+        var observedCounts: [Int] = []
         let cancellable = observation.start(
             in: dbPool,
             scheduling: .immediate,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { count in
-                observedCountsMutex.withLock { $0.append(count) }
+                observedCounts.append(count)
                 expectation.fulfill()
             })
         withExtendedLifetime(cancellable) {
             waitForExpectations(timeout: 2, handler: nil)
-            XCTAssertEqual(observedCountsMutex.load(), expectedCounts)
+            XCTAssertEqual(observedCounts, expectedCounts)
         }
     }
     
@@ -579,7 +596,7 @@ class ValueObservationTests: GRDBTestCase {
         let undetectedExpectation = expectation(description: "undetected")
         undetectedExpectation.expectedFulfillmentCount = 2 // initial value and change
         undetectedExpectation.isInverted = true
-
+        
         let detectedExpectation = expectation(description: "detected")
         detectedExpectation.expectedFulfillmentCount = 2 // initial value and change
         
@@ -594,7 +611,7 @@ class ValueObservationTests: GRDBTestCase {
                 undetectedExpectation.fulfill()
                 detectedExpectation.fulfill()
             })
-
+        
         try withExtendedLifetime(cancellable) {
             // Change performed from external connection is not detected...
             let dbQueue2 = try makeDatabaseQueue(filename: "test.sqlite")
@@ -619,7 +636,7 @@ class ValueObservationTests: GRDBTestCase {
         try dbQueue.write { try $0.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)") }
         
         // Track reducer process
-        let changesCountMutex = Mutex(0)
+        var changesCount = 0
         let notificationExpectation = expectation(description: "notification")
         notificationExpectation.assertForOverFulfill = true
         notificationExpectation.expectedFulfillmentCount = 2
@@ -635,7 +652,8 @@ class ValueObservationTests: GRDBTestCase {
             in: dbQueue,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { _ in
-                if changesCountMutex.increment() == 2 {
+                changesCount += 1
+                if changesCount == 2 {
                     cancellable = nil
                 }
                 notificationExpectation.fulfill()
@@ -655,7 +673,7 @@ class ValueObservationTests: GRDBTestCase {
         _ = cancellable
         
         waitForExpectations(timeout: 2, handler: nil)
-        XCTAssertEqual(changesCountMutex.load(), 2)
+        XCTAssertEqual(changesCount, 2)
     }
     
     func testCancellableExplicitCancellation() throws {
@@ -664,7 +682,7 @@ class ValueObservationTests: GRDBTestCase {
         try dbQueue.write { try $0.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)") }
         
         // Track reducer process
-        let changesCountMutex = Mutex(0)
+        var changesCount = 0
         let notificationExpectation = expectation(description: "notification")
         notificationExpectation.assertForOverFulfill = true
         notificationExpectation.expectedFulfillmentCount = 2
@@ -680,7 +698,8 @@ class ValueObservationTests: GRDBTestCase {
             in: dbQueue,
             onError: { error in XCTFail("Unexpected error: \(error)") },
             onChange: { _ in
-                if changesCountMutex.increment() == 2 {
+                changesCount += 1
+                if changesCount == 2 {
                     cancellable.cancel()
                 }
                 notificationExpectation.fulfill()
@@ -698,7 +717,7 @@ class ValueObservationTests: GRDBTestCase {
             }
             
             waitForExpectations(timeout: 2, handler: nil)
-            XCTAssertEqual(changesCountMutex.load(), 2)
+            XCTAssertEqual(changesCount, 2)
         }
     }
     
@@ -800,13 +819,13 @@ class ValueObservationTests: GRDBTestCase {
             try writer.write { try $0.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)") }
             
             // Start observing
-            let countsMutex: Mutex<[Int]> = Mutex([])
+            var observedCounts: [Int] = []
             let cancellable = ValueObservation
                 .trackingConstantRegion { try Table("t").fetchCount($0) }
                 .start(in: writer) { error in
                     XCTFail("Unexpected error: \(error)")
                 } onChange: { count in
-                    countsMutex.withLock { $0.append(count) }
+                    observedCounts.append(count)
                 }
             
             // Perform a write after cancellation, but before the
@@ -835,7 +854,7 @@ class ValueObservationTests: GRDBTestCase {
             
             // We should not have been notified of the first write, because
             // it was performed after cancellation.
-            XCTAssertFalse(countsMutex.load().contains(1))
+            XCTAssertFalse(observedCounts.contains(1))
         }
         
         try test(makeDatabaseQueue())
@@ -904,7 +923,7 @@ class ValueObservationTests: GRDBTestCase {
             try Table("test").fetchCount($0)
         }
         
-        var value = 0 // No mutex necessary!
+        var value = 0
         let expectation = self.expectation(description: "completion")
         let cancellable = observation.start(
             in: dbQueue,
@@ -915,7 +934,7 @@ class ValueObservationTests: GRDBTestCase {
                     expectation.fulfill()
                 }
             })
-
+        
         try dbQueue.write { db in
             try db.execute(sql: "INSERT INTO test DEFAULT VALUES")
             try db.execute(sql: "INSERT INTO test DEFAULT VALUES")
@@ -924,9 +943,8 @@ class ValueObservationTests: GRDBTestCase {
             wait(for: [expectation], timeout: 2)
         }
     }
-
+    
     // MARK: - Async Await
-#if canImport(Combine)
     
     func testAsyncAwait_values_prefix() async throws {
         func test(_ writer: some DatabaseWriter) async throws {
@@ -1055,7 +1073,10 @@ class ValueObservationTests: GRDBTestCase {
         let observationCount = 100
         dbConfiguration.maximumReaderCount = 5
         
-        func test(_ writer: some DatabaseWriter, scheduling scheduler: some ValueObservationScheduler) throws {
+        func test(
+            _ writer: some DatabaseWriter,
+            scheduling: ValueObservationScheduling,
+        ) throws {
             try writer.write {
                 try $0.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
             }
@@ -1077,7 +1098,7 @@ class ValueObservationTests: GRDBTestCase {
             
             var cancellables: [AnyDatabaseCancellable] = []
             for _ in 0..<observationCount {
-                let cancellable = observation.start(in: writer, scheduling: scheduler) { error in
+                let cancellable = observation.start(in: writer, scheduling: scheduling) { error in
                     XCTFail("Unexpected error: \(error)")
                 } onChange: { count in
                     if count == 0 {
@@ -1102,9 +1123,9 @@ class ValueObservationTests: GRDBTestCase {
         try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .immediate) }
         try Test(test).runAtTemporaryDatabasePath { try (DatabasePool(path: $0), .immediate) }
         
-        try Test(test).run { try (DatabaseQueue(), .async(onQueue: .main)) }
-        try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .async(onQueue: .main)) }
-        try Test(test).runAtTemporaryDatabasePath { try (DatabasePool(path: $0), .async(onQueue: .main)) }
+        try Test(test).run { try (DatabaseQueue(), .deferred) }
+        try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .deferred) }
+        try Test(test).runAtTemporaryDatabasePath { try (DatabasePool(path: $0), .deferred) }
     }
     
     // An attempt at finding a regression test for <https://github.com/groue/GRDB.swift/issues/1362>
@@ -1113,7 +1134,10 @@ class ValueObservationTests: GRDBTestCase {
         let observationCount = 100
         dbConfiguration.maximumReaderCount = 5
         
-        func test(_ writer: some DatabaseWriter, scheduling scheduler: some ValueObservationScheduler) throws {
+        func test(
+            _ writer: some DatabaseWriter,
+            scheduling: ValueObservationScheduling
+        ) throws {
             try writer.write {
                 try $0.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
             }
@@ -1142,7 +1166,7 @@ class ValueObservationTests: GRDBTestCase {
             
             var cancellables: [AnyDatabaseCancellable] = []
             for _ in 0..<observationCount {
-                let cancellable = observation.start(in: writer, scheduling: scheduler) { error in
+                let cancellable = observation.start(in: writer, scheduling: scheduling) { error in
                     XCTFail("Unexpected error: \(error)")
                 } onChange: { count in
                     if count == 0 {
@@ -1163,9 +1187,9 @@ class ValueObservationTests: GRDBTestCase {
             }
         }
         
-        try Test(test).run { try (DatabaseQueue(), .async(onQueue: .main)) }
-        try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .async(onQueue: .main)) }
-        try Test(test).runAtTemporaryDatabasePath { try (DatabasePool(path: $0), .async(onQueue: .main)) }
+        try Test(test).run { try (DatabaseQueue(), .deferred) }
+        try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .deferred) }
+        try Test(test).runAtTemporaryDatabasePath { try (DatabasePool(path: $0), .deferred) }
         
         try Test(test).run { try (DatabaseQueue(), .immediate) }
         try Test(test).runAtTemporaryDatabasePath { try (DatabaseQueue(path: $0), .immediate) }
@@ -1237,7 +1261,6 @@ class ValueObservationTests: GRDBTestCase {
         
         try Test(test).runAtTemporaryDatabasePath { try DatabasePool(path: $0) }
     }
-#endif
     
     // Regression test for <https://github.com/groue/GRDB.swift/issues/1383>
     func testIssue1383() throws {
@@ -1375,7 +1398,7 @@ class ValueObservationTests: GRDBTestCase {
         // Register CancelObserver first, so no other observer could access
         // the database before the task is cancelled.
         dbQueue.add(transactionObserver: CancelObserver(task: task), extent: .databaseLifetime)
-
+        
         // Start observing.
         // We expect to see 0, then 1.
         let values = ValueObservation

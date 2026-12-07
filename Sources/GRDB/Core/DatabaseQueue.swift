@@ -332,20 +332,20 @@ extension DatabaseQueue: DatabaseReader {
     
     public func _add<Reducer: ValueReducer>(
         observation: ValueObservation<Reducer>,
-        scheduling scheduler: some ValueObservationScheduler,
+        scheduler: some ValueObservationScheduler,
         onChange: @escaping @Sendable (Reducer.Value) -> Void
     ) -> AnyDatabaseCancellable {
         if configuration.readonly {
             // The easy case: the database does not change
             return _addReadOnly(
                 observation: observation,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onChange: onChange)
         } else {
             // Observe from the writer database connection.
             return _addWriteOnly(
                 observation: observation,
-                scheduling: scheduler,
+                scheduler: scheduler,
                 onChange: onChange)
         }
     }

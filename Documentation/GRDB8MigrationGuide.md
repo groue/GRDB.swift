@@ -7,6 +7,7 @@ Migrating From GRDB 7 to GRDB 8
 - [New requirements](#new-requirements)
 - [CocoaPods is no Longer Supported](#cocoapods-is-no-longer-supported)
 - [SQLCipher](#sqlcipher)
+- [Starting Value Observations](#starting-value-observations)
 - [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
 - [Removing Duplicate Observed Values](#removing-duplicate-observed-values)
 - [Cached Statements](#cached-statements)
@@ -38,6 +39,62 @@ GRDB 8 is no longer distributed with CocoaPods. Install it with the Swift Packag
 To use GRDB with SQLCipher, enable the `SQLCipher` trait of the GRDB package. There is no longer any need to fork GRDB. See [Encryption](../README.md#encryption).
 
 When GRDB uses SQLCipher, access SQLite C functions with `import SQLCipher` only. Importing `SQLite3` or `GRDBSQLite` can link the system SQLite next to SQLCipher, which creates undefined behavior.
+
+## Starting Value Observations
+
+In GRDB 7, `ValueObservation` notifies fresh values on the main actor, or on a `DispatchQueue`. In GRDB 8, the `start` method must be called from an actor, and always notifies fresh values on this actor. Its `onError` and `onChange` closures no longer have to be `Sendable`.
+
+Observations started from the main actor, without any `scheduling` argument or with the `.immediate` scheduling, are not affected.
+
+```swift
+// GRDB 7+8
+@MainActor func start() {
+    cancellable = observation.start(in: dbQueue) { error in
+        // Handle error
+    } onChange: { (players: [Player]) in
+        self.players = players
+    }
+}
+```
+
+When application code starts observation from nonisolated code, or provides an explicit `DispatchQueue`, the compiler reports some errors:
+
+```swift
+// GRDB 8
+nonisolated func start() {
+    // ❌ call to actor-isolated instance method
+    // 'start(in:scheduling:isolation:onError:onChange:)' in a
+    // synchronous nonisolated context
+    // ❌ 'nil' is not compatible with expected argument type
+    // 'any Actor'
+    cancellable = observation.start(
+        in: dbQueue,
+        // ❌ 'async(onQueue:)' is unavailable: Remove the scheduling argument.
+        scheduling: .async(onQueue: .main),
+    ) { error in
+        // Handle error
+    } onChange: { (players: [Player]) in
+        print("Fresh players: \(players)")
+    }
+}
+```
+
+To fix those errors, isolate the code in an actor, such as the main actor, and remove the `scheduling` argument:
+
+```swift
+// GRDB 8
+@MainActor func start() {
+    cancellable = observation.start(in: dbQueue) { error in
+        // Handle error
+    } onChange: { (players: [Player]) in
+        print("Fresh players: \(players)")
+    }
+}
+```
+
+Nonisolated code that is asynchronous can also iterate the asynchronous sequence returned by `values(in:)`.
+
+`SharedValueObservation` follows the same rules: its `start` method must be called from an actor, and notifies fresh values on this actor.
 
 ## Shorthand Closure Notation in Asynchronous Database Accesses
 

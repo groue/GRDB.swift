@@ -76,7 +76,7 @@ class ValueObservationPublisherTests : XCTestCase {
                     receiveValue: { _ in
                         semaphore.wait()
                         expectation.fulfill()
-                })
+                    })
             
             semaphore.signal()
             waitForExpectations(timeout: 1, handler: nil)
@@ -163,7 +163,7 @@ class ValueObservationPublisherTests : XCTestCase {
                     receiveValue: { _ in
                         dispatchPrecondition(condition: .onQueue(.main))
                         semaphore.signal()
-                })
+                    })
             
             let observationCancellable = ValueObservation
                 .trackingConstantRegion(Player.fetchCount)
@@ -277,7 +277,7 @@ class ValueObservationPublisherTests : XCTestCase {
                 receiveValue: { value in
                     XCTAssertEqual(value, 0)
                     expectation.fulfill()
-            })
+                })
             
             ValueObservation
                 .trackingConstantRegion(Player.fetchCount)
@@ -350,7 +350,7 @@ class ValueObservationPublisherTests : XCTestCase {
                     receiveCompletion: { _ in XCTFail("Unexpected completion") },
                     receiveValue: { values in
                         expectation.fulfill()
-                })
+                    })
             
             ValueObservation
                 .trackingConstantRegion(Player.fetchCount)

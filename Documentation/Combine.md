@@ -204,7 +204,7 @@ It completes on the main queue, unless you provide a specific [scheduler] to the
 Database Observation publishers are based on [ValueObservation] and [DatabaseRegionObservation]. Please refer to their documentation for more information. If your application needs change notifications that are not built as Combine publishers, check the general [Database Changes Observation] chapter.
 
 - [`ValueObservation.publisher(in:scheduling:)`]
-- [`SharedValueObservation.publisher()`]
+- [`SharedValueObservation.publisher(scheduling:)`]
 - [`DatabaseRegionObservation.publisher(in:)`]
 
 
@@ -248,7 +248,7 @@ This publisher has the same behavior as ValueObservation:
     Note that the `.immediate` scheduler requires that the publisher is subscribed from the main thread. It raises a fatal error otherwise.
 
 
-#### `SharedValueObservation.publisher()`
+#### `SharedValueObservation.publisher(scheduling:)`
 
 [SharedValueObservation] tracks changes in database values. You can turn it into a Combine publisher:
 
@@ -261,7 +261,9 @@ let sharedObservation = ValueObservation
 let publisher = sharedObservation.publisher()
 ```
 
-This publisher has the same behavior as SharedValueObservation.
+This publisher has the same behavior as SharedValueObservation, except that by default, it notifies the initial value, as well as subsequent changes and errors, on the main thread, asynchronously.
+
+The `scheduling` argument accepts the same schedulers as [`ValueObservation.publisher(in:scheduling:)`], with the same requirements.
 
 
 #### `DatabaseRegionObservation.publisher(in:)`
@@ -391,7 +393,7 @@ let cancellable = hallOfFamePublisher.sink(
 [SharedValueObservation]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/sharedvalueobservation
 [`DatabaseRegionObservation.publisher(in:)`]: #databaseregionobservationpublisherin
 [`ValueObservation.publisher(in:scheduling:)`]: #valueobservationpublisherinscheduling
-[`SharedValueObservation.publisher()`]: #sharedvalueobservationpublisher
+[`SharedValueObservation.publisher(scheduling:)`]: #sharedvalueobservationpublisherscheduling
 [`readPublisher(receiveOn:value:)`]: #databasereaderreadpublisherreceiveonvalue
 [`writePublisher(receiveOn:updates:)`]: #databasewriterwritepublisherreceiveonupdates
 [`writePublisher(receiveOn:updates:thenRead:)`]: #databasewriterwritepublisherreceiveonupdatesthenread
