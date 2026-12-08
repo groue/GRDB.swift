@@ -165,7 +165,6 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **Breaking Change**: `ValueObservation.removeDuplicates(by:)` requires a `Sendable` predicate.
 - **Breaking Change**: `ValueObservation.start()` and `SharedValueObservation.start()` must be called from an actor, and the `scheduling` argument no longer accepts a dispatch queue.
 - **Breaking Change**: `ValueObservation.values()` no longer has a `scheduling` argument.
-- **Breaking Change**: `SharedValueObservation.publisher()` notifies fresh values on the main dispatch queue.
 - **Breaking Change**: `FetchableRecord.databaseDecodingUserInfo` and `EncodableRecord.databaseEncodingUserInfo` are now declared as `[CodingUserInfoKey: any Sendable]`, as `JSONDecoder.userInfo` and `JSONEncoder.userInfo` are.
 - **Breaking Change**: Conflicting accesses to a shared in-memory database fail with `SQLITE_BUSY` instead of `SQLITE_LOCKED`, and honor `Configuration.busyMode`.
 - **Breaking Change**: In-memory `DatabaseQueue` fails to open when `Configuration.journalMode` is `.wal`.
