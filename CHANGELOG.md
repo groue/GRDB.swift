@@ -155,6 +155,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **New**: Asynchronous database accesses accept `sending` closures and return `sending` results, instead of requiring `Sendable` closures and results. Some callback-based database accesses (with completion blocks) are improved in the same way (`asyncRead(_:)`, `asyncMigrate(_:completion:)`, `writePublisher(receiveOn:updates:thenRead:)`, etc.)
 - **New**: `ValueObservation` and `SharedValueObservation` can be started from any actor, not only the main actor, and notify fresh values on this actor.
 - **New**: SQLite date and time additions: the `unixEpoch` and `timeDiff` functions, the `auto`, `julianDay`, `subsecond`, `ceiling`, and `floor` date modifiers, and, with custom SQLite builds and SQLCipher, the `endOfDay`, `endOfMonth`, and `endOfYear` date modifiers. Other date modifiers can be created from their SQL text with `SQLDateModifier(rawValue:)`.
+- **New**: `DatabaseQueue(named:)` opens shared in-memory databases with the `memdb` VFS, instead of the discouraged shared-cache mode.
 - **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
@@ -166,6 +167,9 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **Breaking Change**: `ValueObservation.values()` no longer has a `scheduling` argument.
 - **Breaking Change**: `SharedValueObservation.publisher()` notifies fresh values on the main dispatch queue.
 - **Breaking Change**: `FetchableRecord.databaseDecodingUserInfo` and `EncodableRecord.databaseEncodingUserInfo` are now declared as `[CodingUserInfoKey: any Sendable]`, as `JSONDecoder.userInfo` and `JSONEncoder.userInfo` are.
+- **Breaking Change**: Conflicting accesses to a shared in-memory database fail with `SQLITE_BUSY` instead of `SQLITE_LOCKED`, and honor `Configuration.busyMode`.
+- **Breaking Change**: In-memory `DatabaseQueue` fails to open when `Configuration.journalMode` is `.wal`.
+- **Breaking Change**: In-memory `DatabaseQueue` honors the `Configuration.observesSuspensionNotifications` flag.
 - **Breaking Change**: Remove deprecated APIs
 
 ## 7.12.1
