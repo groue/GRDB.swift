@@ -41,4 +41,16 @@ class DatabaseQueueInMemoryTests : GRDBTestCase {
             try XCTAssertFalse(DatabaseQueue(named: UUID().uuidString).read { try $0.tableExists("foo") })
         }
     }
+    
+    func test_shared_in_memory_database_name_is_escaped() throws {
+        let name = "/" + UUID().uuidString
+        let dbA = try DatabaseQueue(named: name)
+        try dbA.write { db in
+            try db.execute(sql: "CREATE TABLE foo (bar TEXT)")
+        }
+        
+        try withExtendedLifetime(dbA) {
+            try XCTAssertTrue(DatabaseQueue(named: name).read { try $0.tableExists("foo") })
+        }
+    }
 }
