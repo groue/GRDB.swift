@@ -326,18 +326,19 @@ let testBundle = Bundle(for: GRDBTestCase.self)
         }
         
         do {
-            var passphrase = "secret"
+            let passphraseMutex = Mutex("secret")
             var config = Configuration()
             config.prepareDatabase { db in
-                try db.usePassphrase(passphrase)
+                try db.usePassphrase(passphraseMutex.load())
             }
             let dbPool = try makeDatabasePool(filename: "test.sqlite", configuration: config)
             try dbPool.read { db in
                 XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM data")!, 1)
             }
             try dbPool.barrierWriteWithoutTransaction { db in
-                passphrase = "newSecret"
-                try db.changePassphrase(passphrase)
+                let newPassphrase = "newSecret"
+                passphraseMutex.store(newPassphrase)
+                try db.changePassphrase(newPassphrase)
                 dbPool.invalidateReadOnlyConnections()
             }
             try dbPool.write { db in
@@ -453,18 +454,19 @@ let testBundle = Bundle(for: GRDBTestCase.self)
         }
         
         do {
-            var passphrase = "secret"
+            let passphraseMutex = Mutex("secret")
             var config = Configuration()
             config.prepareDatabase { db in
-                try db.usePassphrase(passphrase)
+                try db.usePassphrase(passphraseMutex.load())
             }
             let dbPool = try makeDatabasePool(filename: "test.sqlite", configuration: config)
             try dbPool.read { db in
                 XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM data")!, 1)
             }
             try dbPool.barrierWriteWithoutTransaction { db in
-                passphrase = "newSecret"
-                try db.changePassphrase(passphrase)
+                let newPassphrase = "newSecret"
+                passphraseMutex.store(newPassphrase)
+                try db.changePassphrase(newPassphrase)
                 dbPool.invalidateReadOnlyConnections()
             }
             try dbPool.write { db in
