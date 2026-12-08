@@ -42,6 +42,13 @@ class DatabaseQueueInMemoryTests : GRDBTestCase {
         }
     }
     
+    func test_shared_in_memory_database_rejects_empty_name() throws {
+        do {
+            _ = try DatabaseQueue(named: "")
+            XCTFail("Expected Error")
+        } catch DatabaseError.SQLITE_MISUSE { }
+    }
+    
     func test_shared_in_memory_database_name_is_escaped() throws {
         let name = "/" + UUID().uuidString
         let dbA = try DatabaseQueue(named: name)

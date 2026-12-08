@@ -96,7 +96,8 @@ public final class DatabaseQueue {
     ///
     /// - parameter name: When nil, an independent in-memory database opens.
     ///   Otherwise, an in-memory database of the given name opens in the
-    ///   `memdb` VFS.
+    ///   `memdb` VFS. An empty name is rejected with an `DatabaseError` of
+    ///   code `SQLITE_MISUSE`.
     /// - parameter configuration: A configuration.
     public convenience init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
         let path: String
@@ -104,6 +105,13 @@ public final class DatabaseQueue {
             let escapedName = name.addingPercentEncoding(
                 withAllowedCharacters: .urlPathAllowed.subtracting(.init(charactersIn: "/"))
             ) ?? name
+            if escapedName.isEmpty {
+                // SQLite accepts `file:/?vfs=memdb`, but two distinct
+                // connections to that path do not open the same database.
+                throw DatabaseError(
+                    resultCode: .SQLITE_MISUSE,
+                    message: "Invalid empty name for an in-memory database")
+            }
             path = "file:/\(escapedName)?vfs=memdb"
         } else {
             path = ":memory:"
