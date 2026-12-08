@@ -95,12 +95,16 @@ public final class DatabaseQueue {
     /// Related SQLite documentation: <https://www.sqlite.org/inmemorydb.html>
     ///
     /// - parameter name: When nil, an independent in-memory database opens.
-    ///   Otherwise, the shared in-memory database of the given name opens.
+    ///   Otherwise, an in-memory database of the given name opens in the
+    ///   `memdb` VFS.
     /// - parameter configuration: A configuration.
     public init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
         let path: String
         if let name {
-            path = "file:\(name)?mode=memory&cache=shared"
+            let escapedName = name.addingPercentEncoding(
+                withAllowedCharacters: .urlPathAllowed.subtracting(.init(charactersIn: "/"))
+            ) ?? name
+            path = "file:/\(escapedName)?vfs=memdb"
         } else {
             path = ":memory:"
         }
