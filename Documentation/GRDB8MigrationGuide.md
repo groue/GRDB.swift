@@ -11,6 +11,7 @@ Migrating From GRDB 7 to GRDB 8
 - [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
 - [Removing Duplicate Observed Values](#removing-duplicate-observed-values)
 - [Cached Statements](#cached-statements)
+- [WAL Mode and In-Memory Databases](#wal-mode-and-in-memory-databases)
 - [JSON User Info](#json-user-info)
 
 ## Preparing the Migration to GRDB 8
@@ -144,6 +145,19 @@ try db.cachedStatement(sql: "INSERT INTO player (name) VALUES (?)")
 ```
 
 Two calls with the same SQL no longer return the same statement when the first one is still in use (held by the application or by a cursor). This allows nested iterations of the same cached SQL.
+
+## WAL Mode and In-Memory Databases
+
+In GRDB 7, an in-memory `DatabaseQueue` ignores `Configuration.journalMode`. In GRDB 8, it fails to open when `journalMode` is `.wal`, because in-memory SQLite databases do not currently support the WAL mode.
+
+Applications that share a WAL configuration between their database file and in-memory databases, such as databases for tests or SwiftUI previews, need to reset the journal mode for in-memory databases:
+
+```swift
+// GRDB 8
+var config: Configuration = ...
+config.journalMode = .default
+let memoryQueue = try DatabaseQueue(configuration: config)
+```
 
 ## JSON User Info
 

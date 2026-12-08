@@ -95,20 +95,29 @@ public final class DatabaseQueue {
     /// Related SQLite documentation: <https://www.sqlite.org/inmemorydb.html>
     ///
     /// - parameter name: When nil, an independent in-memory database opens.
-    ///   Otherwise, the shared in-memory database of the given name opens.
+    ///   Otherwise, an in-memory database of the given name opens in the
+    ///   `memdb` VFS. An empty name is rejected with an `DatabaseError` of
+    ///   code `SQLITE_MISUSE`.
     /// - parameter configuration: A configuration.
-    public init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
+    public convenience init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
         let path: String
         if let name {
-            path = "file:\(name)?mode=memory&cache=shared"
+            let escapedName = name.addingPercentEncoding(
+                withAllowedCharacters: .urlPathAllowed.subtracting(.init(charactersIn: "/"))
+            ) ?? name
+            if escapedName.isEmpty {
+                // SQLite accepts `file:/?vfs=memdb`, but two distinct
+                // connections to that path do not open the same database.
+                throw DatabaseError(
+                    resultCode: .SQLITE_MISUSE,
+                    message: "Invalid empty name for an in-memory database")
+            }
+            path = "file:/\(escapedName)?vfs=memdb"
         } else {
             path = ":memory:"
         }
         
-        writer = try SerializedDatabase(
-            path: path,
-            configuration: configuration,
-            defaultLabel: "GRDB.DatabaseQueue")
+        try self.init(path: path, configuration: configuration)
     }
     
     deinit {
