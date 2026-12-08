@@ -98,7 +98,7 @@ public final class DatabaseQueue {
     ///   Otherwise, an in-memory database of the given name opens in the
     ///   `memdb` VFS.
     /// - parameter configuration: A configuration.
-    public init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
+    public convenience init(named name: String? = nil, configuration: Configuration = Configuration()) throws {
         let path: String
         if let name {
             let escapedName = name.addingPercentEncoding(
@@ -109,10 +109,7 @@ public final class DatabaseQueue {
             path = ":memory:"
         }
         
-        writer = try SerializedDatabase(
-            path: path,
-            configuration: configuration,
-            defaultLabel: "GRDB.DatabaseQueue")
+        try self.init(path: path, configuration: configuration)
     }
     
     deinit {
