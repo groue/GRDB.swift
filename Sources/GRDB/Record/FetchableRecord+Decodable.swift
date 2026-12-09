@@ -287,20 +287,10 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
             if let column = try? decodeColumn(forKey: key),
                let index = row.index(forColumn: column)
             {
-                // Prefer DatabaseValueConvertible decoding over Decodable.
-                // This allows decoding Date from String, or DatabaseValue from NULL.
-                if type == Data.self {
-                    return try R
-                        .databaseDataDecodingStrategy(for: column)
-                        .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?
-                } else if type == Date.self {
-                    return try R
-                        .databaseDateDecodingStrategy(for: column)
-                        .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?
-                } else if let type = T.self as? any (DatabaseValueConvertible & StatementColumnConvertible).Type {
-                    return try type.fastDecodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?
-                } else if let type = T.self as? any DatabaseValueConvertible.Type {
-                    return try type.decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?
+                if let value = try R.decodeDatabaseValueIfPresent(
+                    type, fromRow: row, atUncheckedIndex: index, column: column)
+                {
+                    return value
                 } else if row.impl.hasNull(atUncheckedIndex: index) {
                     return nil
                 } else {
@@ -336,20 +326,10 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
             if let column = try? decodeColumn(forKey: key),
                let index = row.index(forColumn: column)
             {
-                // Prefer DatabaseValueConvertible decoding over Decodable.
-                // This allows decoding Date from String, or DatabaseValue from NULL.
-                if type == Data.self {
-                    return try R
-                        .databaseDataDecodingStrategy(for: column)
-                        .decode(fromRow: row, atUncheckedIndex: index) as! T
-                } else if type == Date.self {
-                    return try R
-                        .databaseDateDecodingStrategy(for: column)
-                        .decode(fromRow: row, atUncheckedIndex: index) as! T
-                } else if let type = T.self as? any (DatabaseValueConvertible & StatementColumnConvertible).Type {
-                    return try type.fastDecode(fromRow: row, atUncheckedIndex: index) as! T
-                } else if let type = T.self as? any DatabaseValueConvertible.Type {
-                    return try type.decode(fromRow: row, atUncheckedIndex: index) as! T
+                if let value = try R.decodeDatabaseValue(
+                    type, fromRow: row, atUncheckedIndex: index, column: column)
+                {
+                    return value
                 } else {
                     return try decode(type, fromRow: row, columnAtIndex: index, key: key)
                 }
@@ -538,6 +518,11 @@ private struct SingleValueRowDecoder<R: FetchableRecord>: SingleValueDecodingCon
         if let type = T.self as? any FetchableRecord.Type {
             // Prefer FetchableRecord decoding over Decodable.
             return try type.init(row: columnDecoder.row) as! T
+            
+        } else if let value = try columnDecoder.decodeDatabaseValue(type) {
+            // Prefer DatabaseValueConvertible decoding over Decodable.
+            return value
+            
         } else {
             let decoder = _RowDecoder<R>(
                 row: columnDecoder.row,
@@ -584,18 +569,25 @@ extension PrefetchedRowsDecoder: UnkeyedDecodingContainer {
     mutating func decode<T>(_ type: T.Type) throws -> T where T: Decodable {
         defer { currentIndex += 1 }
         
-        let columnDecodingStrategy: DatabaseColumnDecodingStrategy
+        let row = rows[currentIndex]
         if let type = T.self as? any FetchableRecord.Type {
-            columnDecodingStrategy = type.databaseColumnDecodingStrategy
+            // Prefer FetchableRecord decoding over Decodable.
+            return try type.init(row: row) as! T
+            
+        } else if let value = try ColumnDecoder<R>(row: row, columnIndex: 0, codingPath: codingPath)
+            .decodeDatabaseValue(type)
+        {
+            // Prefer DatabaseValueConvertible decoding over Decodable.
+            // Prefetched values are decoded from the first column.
+            return value
+            
         } else {
-            columnDecodingStrategy = .useDefaultKeys
+            let decoder = _RowDecoder<R>(
+                row: row,
+                codingPath: codingPath,
+                columnDecodingStrategy: .useDefaultKeys)
+            return try T(from: decoder)
         }
-        
-        let decoder = _RowDecoder<R>(
-            row: rows[currentIndex],
-            codingPath: codingPath,
-            columnDecodingStrategy: columnDecodingStrategy)
-        return try T(from: decoder)
     }
     
     mutating func nestedContainer<NestedKey>(keyedBy type: NestedKey.Type)
@@ -657,22 +649,87 @@ extension ColumnDecoder: SingleValueDecodingContainer {
     func decode(_ type: String.Type) throws -> String { try row.decode(atIndex: columnIndex) }
     
     func decode<T>(_ type: T.Type) throws -> T where T: Decodable {
-        if type == Data.self {
-            let columnName = row.impl.columnName(atUncheckedIndex: columnIndex)
-            return try R
-                .databaseDataDecodingStrategy(for: columnName)
-                .decode(fromRow: row, atUncheckedIndex: columnIndex) as! T
-        } else if type == Date.self {
-            let columnName = row.impl.columnName(atUncheckedIndex: columnIndex)
-            return try R
-                .databaseDateDecodingStrategy(for: columnName)
-                .decode(fromRow: row, atUncheckedIndex: columnIndex) as! T
-        } else if let type = T.self as? any (DatabaseValueConvertible & StatementColumnConvertible).Type {
-            return try type.fastDecode(fromRow: row, atUncheckedIndex: columnIndex) as! T
-        } else if let type = T.self as? any DatabaseValueConvertible.Type {
-            return try type.decode(fromRow: row, atUncheckedIndex: columnIndex) as! T
+        if let value = try decodeDatabaseValue(type) {
+            return value
         } else {
             return try T(from: self)
+        }
+    }
+    
+    /// Decodes a value from the column, if `type` conforms to
+    /// `DatabaseValueConvertible`. Returns nil otherwise.
+    func decodeDatabaseValue<T>(_ type: T.Type) throws -> T? {
+        try R.decodeDatabaseValue(
+            type, fromRow: row, atUncheckedIndex: columnIndex,
+            column: row.impl.columnName(atUncheckedIndex: columnIndex))
+    }
+}
+
+// MARK: - Decoding database values
+
+extension FetchableRecord {
+    /// Decodes a value from a database column, if `type` conforms to
+    /// `DatabaseValueConvertible`.
+    ///
+    /// Returns nil for other types: they decode with `Decodable`.
+    ///
+    /// This method makes sure that `DatabaseValueConvertible` decoding is
+    /// preferred over `Decodable`. This allows decoding `Date` from
+    /// `String`, or `DatabaseValue` from `NULL`.
+    fileprivate static func decodeDatabaseValue<T>(
+        _ type: T.Type,
+        fromRow row: Row,
+        atUncheckedIndex index: Int,
+        column: @autoclosure () -> String
+    ) throws -> T? {
+        if type == Data.self {
+            return try databaseDataDecodingStrategy(for: column())
+                .decode(fromRow: row, atUncheckedIndex: index) as! T
+        } else if type == Date.self {
+            return try databaseDateDecodingStrategy(for: column())
+                .decode(fromRow: row, atUncheckedIndex: index) as! T
+        } else if type == Data?.self {
+            return try databaseDataDecodingStrategy(for: column())
+                .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T
+        } else if type == Date?.self {
+            return try databaseDateDecodingStrategy(for: column())
+                .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T
+        } else if let type = T.self as? any (DatabaseValueConvertible & StatementColumnConvertible).Type {
+            return try type.fastDecode(fromRow: row, atUncheckedIndex: index) as! T
+        } else if let type = T.self as? any DatabaseValueConvertible.Type {
+            return try type.decode(fromRow: row, atUncheckedIndex: index) as! T
+        } else {
+            return nil
+        }
+    }
+    
+    /// Decodes an optional value from a database column, if `type` conforms
+    /// to `DatabaseValueConvertible`.
+    ///
+    /// Returns `.none` for other types: they decode with `Decodable`.
+    /// Returns `.some(nil)` when the column contains `NULL`.
+    ///
+    /// This method makes sure that `DatabaseValueConvertible` decoding is
+    /// preferred over `Decodable`. This allows decoding `Date` from
+    /// `String`, or `DatabaseValue` from `NULL`.
+    fileprivate static func decodeDatabaseValueIfPresent<T>(
+        _ type: T.Type,
+        fromRow row: Row,
+        atUncheckedIndex index: Int,
+        column: @autoclosure () -> String
+    ) throws -> T?? {
+        if type == Data.self {
+            return .some(try databaseDataDecodingStrategy(for: column())
+                .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?)
+        } else if type == Date.self {
+            return .some(try databaseDateDecodingStrategy(for: column())
+                .decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?)
+        } else if let type = T.self as? any (DatabaseValueConvertible & StatementColumnConvertible).Type {
+            return .some(try type.fastDecodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?)
+        } else if let type = T.self as? any DatabaseValueConvertible.Type {
+            return .some(try type.decodeIfPresent(fromRow: row, atUncheckedIndex: index) as! T?)
+        } else {
+            return .none
         }
     }
 }
