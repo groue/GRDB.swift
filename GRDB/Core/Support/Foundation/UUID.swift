@@ -53,7 +53,7 @@ extension NSUUID: DatabaseValueConvertible {
 }
 
 /// UUID adopts DatabaseValueConvertible
-extension UUID: DatabaseValueConvertible {
+extension Foundation.UUID: DatabaseValueConvertible {
     /// Returns a BLOB database value containing the uuid bytes.
     public var databaseValue: DatabaseValue {
         withUnsafeBytes(of: uuid) {
@@ -69,28 +69,28 @@ extension UUID: DatabaseValueConvertible {
     /// returns a uuid from those bytes.
     ///
     /// Otherwise, returns nil.
-    public static func fromDatabaseValue(_ dbValue: DatabaseValue) -> UUID? {
+    public static func fromDatabaseValue(_ dbValue: DatabaseValue) -> Foundation.UUID? {
         switch dbValue.storage {
         case .blob(let data) where data.count == 16:
             return data.withUnsafeBytes {
-                UUID(uuid: $0.bindMemory(to: uuid_t.self).first!)
+                Foundation.UUID(uuid: $0.bindMemory(to: uuid_t.self).first!)
             }
         case .string(let string):
-            return UUID(uuidString: string)
+            return Foundation.UUID(uuidString: string)
         default:
             return nil
         }
     }
 }
 
-extension UUID: StatementColumnConvertible {
+extension Foundation.UUID: StatementColumnConvertible {
     @inline(__always)
     @inlinable
     public init?(sqliteStatement: SQLiteStatement, index: CInt) {
         switch sqlite3_column_type(sqliteStatement, index) {
         case SQLITE_TEXT:
             let string = String(sqliteStatement: sqliteStatement, index: index)
-            guard let uuid = UUID(uuidString: string) else {
+            guard let uuid = Foundation.UUID(uuidString: string) else {
                 return nil
             }
             self.init(uuid: uuid.uuid)
