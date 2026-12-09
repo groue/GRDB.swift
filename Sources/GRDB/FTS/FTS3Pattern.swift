@@ -14,6 +14,7 @@
 ///
 /// - ``init(matchingAllPrefixesIn:)``
 /// - ``init(matchingAllTokensIn:)``
+/// - ``init(matchingAllTokensWithLastPrefixIn:)``
 /// - ``init(matchingAnyTokenIn:)``
 /// - ``init(matchingPhrase:)``
 public struct FTS3Pattern: Sendable {
@@ -115,6 +116,29 @@ public struct FTS3Pattern: Sendable {
               !tokens.isEmpty
         else { return nil }
         try? self.init(rawPattern: tokens.map { "\($0)*" }.joined(separator: " "))
+    }
+    
+    /// Creates a pattern that matches all tokens found in the input string,
+    /// with the last one as a prefix.
+    ///
+    /// The result is nil if no pattern could be built.
+    ///
+    /// For example:
+    ///
+    /// ```swift
+    /// FTS3Pattern(matchingAllTokensWithLastPrefixIn: "")        // nil
+    /// FTS3Pattern(matchingAllTokensWithLastPrefixIn: "foo bar") // foo bar*
+    /// ```
+    ///
+    /// - parameter string: The string to turn into an FTS3 pattern.
+    public init?(matchingAllTokensWithLastPrefixIn string: String) {
+        guard let tokens = try? FTS3.tokenize(string, withTokenizer: .simple),
+              let lastToken = tokens.last
+        else {
+            return nil
+        }
+        let rawPattern = (tokens.dropLast() + ["\(lastToken)*"]).joined(separator: " ")
+        try? self.init(rawPattern: rawPattern)
     }
     
     /// Creates a pattern that matches a contiguous string.

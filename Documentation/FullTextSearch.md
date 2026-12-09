@@ -262,6 +262,7 @@ struct FTS3Pattern {
     init(rawPattern: String) throws
     init?(matchingAnyTokenIn string: String)
     init?(matchingAllTokensIn string: String)
+    init?(matchingAllTokensWithLastPrefixIn string: String)
     init?(matchingAllPrefixesIn string: String)
     init?(matchingPhrase string: String)
 }
@@ -287,6 +288,9 @@ let pattern = FTS3Pattern(matchingAnyTokenIn: query)
 
 // Matches documents that contain "SQLite" and "database"
 let pattern = FTS3Pattern(matchingAllTokensIn: query)
+
+// Matches documents that contain "SQLite" and words that start with "database"
+let pattern = FTS3Pattern(matchingAllTokensWithLastPrefixIn: query)
 
 // Matches documents that contain words that start with "SQLite" and words that start with "database"
 let pattern = FTS3Pattern(matchingAllPrefixesIn: query)
@@ -504,6 +508,7 @@ extension Database {
 struct FTS5Pattern {
     init?(matchingAnyTokenIn string: String)
     init?(matchingAllTokensIn string: String)
+    init?(matchingAllTokensWithLastPrefixIn string: String)
     init?(matchingAllPrefixesIn string: String)
     init?(matchingPhrase string: String)
     init?(matchingPrefixPhrase string: String)
@@ -533,6 +538,9 @@ let pattern = FTS5Pattern(matchingAnyTokenIn: query)
 
 // Matches documents that contain "SQLite" and "database"
 let pattern = FTS5Pattern(matchingAllTokensIn: query)
+
+// Matches documents that contain "SQLite" and words that start with "database"
+let pattern = FTS5Pattern(matchingAllTokensWithLastPrefixIn: query)
 
 // Matches documents that contain words that start with "SQLite" and words that start with "database"
 let pattern = FTS5Pattern(matchingAllPrefixesIn: query)
