@@ -161,8 +161,11 @@ public struct FTS5TokenizerDescriptor: Sendable {
     /// Related SQLite documentation: <https://www.sqlite.org/fts5.html#unicode61_tokenizer>
     ///
     /// - parameters:
-    ///     - diacritics: By default SQLite will strip diacritics from
-    ///       latin characters.
+    ///     - diacritics: The handling of diacritics in Latin script
+    ///       characters. The default ``FTS5/Diacritics/removeLegacy`` does
+    ///       not remove diacritics from some characters that carry several
+    ///       of them. Use ``FTS5/Diacritics/remove`` to remove diacritics from
+    ///       all Latin script characters.
     ///     - categories: Unless empty (the default), SQLite will consider
     ///       "L* N* Co" Unicode categories for tokens.
     ///     - separators: Unless empty (the default), SQLite will consider

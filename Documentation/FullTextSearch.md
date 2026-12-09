@@ -28,6 +28,7 @@ let books = try Book.fetchAll(db,
 ```
 
 - **[Choosing the Full-Text Engine](#choosing-the-full-text-engine)**
+- **[Full-Text Search in Records](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fulltextrecords)**: a step-by-step guide that explains how to let application users find records by typing in a search field.
 - **Create Full-Text Virtual Tables**: [FTS3/4](#create-fts3-and-fts4-virtual-tables), [FTS5](#create-fts5-virtual-tables)
 - **Choosing a Tokenizer**: [FTS3/4](#fts3-and-fts4-tokenizers), [FTS5](#fts5-tokenizers)
 - **Tokenization**: [FTS3/4](#fts3-and-fts4-tokenization), [FTS5](#fts5-tokenization)
@@ -163,7 +164,7 @@ SQLite ships with three built-in FTS3/4 tokenizers: `simple`, `porter` and `unic
 ```swift
 try db.create(virtualTable: "book", using: FTS4()) { t in
     // Pick one:
-    t.tokenizer = .simple // default
+    t.tokenizer = .simple // the default tokenizer
     t.tokenizer = .porter
     t.tokenizer = .unicode61(...)
 }
@@ -195,7 +196,7 @@ See below some examples of matches:
     
     It does not provide stemming, and won't match "databases" with "database".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
     
 - **porter**
     
@@ -207,22 +208,25 @@ See below some examples of matches:
     
     The "porter" tokenizer compares English words according to their roots: it matches "database" with "databases", and "frustration" with "frustrated".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
 
 - **unicode61**
     
     ```swift
     try db.create(virtualTable: "book", using: FTS4()) { t in
         t.tokenizer = .unicode61()
+        t.tokenizer = .unicode61(diacritics: .remove)
         t.tokenizer = .unicode61(diacritics: .keep)
     }
     ```
     
     The "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters by default, and matches "jérôme" with "jerome". This behavior can be disabled, as in the example above.
+    It strips diacritics from Latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
-    It does not provide stemming, and won't match "databases" with "database".
+    Caveat: for [compatibility reasons](https://www.sqlite.org/fts3.html#tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()`.
+    
+    The unicode61 tokenizer does not provide stemming, and won't match "databases" with "database".
 
 See [SQLite tokenizers](https://www.sqlite.org/fts3.html#tokenizer) for more information.
 
@@ -261,6 +265,7 @@ struct FTS3Pattern {
     init(rawPattern: String) throws
     init?(matchingAnyTokenIn string: String)
     init?(matchingAllTokensIn string: String)
+    init?(matchingAllTokensWithLastPrefixIn string: String)
     init?(matchingAllPrefixesIn string: String)
     init?(matchingPhrase string: String)
 }
@@ -286,6 +291,9 @@ let pattern = FTS3Pattern(matchingAnyTokenIn: query)
 
 // Matches documents that contain "SQLite" and "database"
 let pattern = FTS3Pattern(matchingAllTokensIn: query)
+
+// Matches documents that contain "SQLite" and words that start with "database"
+let pattern = FTS3Pattern(matchingAllTokensWithLastPrefixIn: query)
 
 // Matches documents that contain words that start with "SQLite" and words that start with "database"
 let pattern = FTS3Pattern(matchingAllPrefixesIn: query)
@@ -324,7 +332,7 @@ let documents = try Document.filter { $0.content.match(pattern) }.fetchAll(db)
 
 **FTS5 full-text tables store and index textual content.**
 
-To use FTS5, you'll need a [custom SQLite build] that activates the `SQLITE_ENABLE_FTS5` compilation option.
+FTS5 requires an SQLite library that includes the FTS5 engine, such as the SQLite that ships with Apple operating systems. With a [custom SQLite build](CustomSQLiteBuilds.md), activate the `SQLITE_ENABLE_FTS5` compilation option.
 
 Create FTS5 tables with the `create(virtualTable:options:using:_:)` method:
 
@@ -391,7 +399,7 @@ SQLite ships with three built-in FTS5 tokenizers: `ascii`, `porter` and `unicode
 ```swift
 try db.create(virtualTable: "book", using: FTS5()) { t in
     // Pick one:
-    t.tokenizer = .unicode61() // default
+    t.tokenizer = .unicode61() // the default tokenizer (see caveat below)
     t.tokenizer = .unicode61(...)
     t.tokenizer = .ascii
     t.tokenizer = .porter(...)
@@ -416,16 +424,19 @@ See below some examples of matches:
     
     ```swift
     try db.create(virtualTable: "book", using: FTS5()) { t in
-        t.tokenizer = .unicode61()
+        t.tokenizer = .unicode61() // the default tokenizer
+        t.tokenizer = .unicode61(diacritics: .remove)
         t.tokenizer = .unicode61(diacritics: .keep)
     }
     ```
     
     The default "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters by default, and matches "jérôme" with "jerome". This behavior can be disabled, as in the example above.
+    It strips diacritics from Latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
-    It does not provide stemming, and won't match "databases" with "database".
+    Caveat: for [compatibility reasons](https://www.sqlite.org/fts5.html#unicode61_tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()` or the default tokenizer.
+    
+    The unicode61 tokenizer does not provide stemming, and won't match "databases" with "database".
 
 - **ascii**
     
@@ -439,7 +450,7 @@ See below some examples of matches:
     
     It does not provide stemming, and won't match "databases" with "database".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
     
 - **porter**
     
@@ -453,7 +464,7 @@ See below some examples of matches:
     
     The porter tokenizer is a wrapper tokenizer which compares English words according to their roots: it matches "database" with "databases", and "frustration" with "frustrated".
     
-    It strips diacritics from latin script characters if it wraps unicode61, and does not if it wraps ascii (see the example above).
+    It strips diacritics from Latin script characters if it wraps unicode61, and does not if it wraps ascii (see the example above).
 
 See [SQLite tokenizers](https://www.sqlite.org/fts5.html#tokenizers) for more information, and [custom FTS5 tokenizers](FTS5Tokenizers.md) in order to add your own tokenizers.
 
@@ -503,6 +514,7 @@ extension Database {
 struct FTS5Pattern {
     init?(matchingAnyTokenIn string: String)
     init?(matchingAllTokensIn string: String)
+    init?(matchingAllTokensWithLastPrefixIn string: String)
     init?(matchingAllPrefixesIn string: String)
     init?(matchingPhrase string: String)
     init?(matchingPrefixPhrase string: String)
@@ -532,6 +544,9 @@ let pattern = FTS5Pattern(matchingAnyTokenIn: query)
 
 // Matches documents that contain "SQLite" and "database"
 let pattern = FTS5Pattern(matchingAllTokensIn: query)
+
+// Matches documents that contain "SQLite" and words that start with "database"
+let pattern = FTS5Pattern(matchingAllTokensWithLastPrefixIn: query)
 
 // Matches documents that contain words that start with "SQLite" and words that start with "database"
 let pattern = FTS5Pattern(matchingAllPrefixesIn: query)

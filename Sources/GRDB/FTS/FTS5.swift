@@ -62,10 +62,12 @@ public struct FTS5 {
         /// Do not remove diacritics from Latin script characters. This
         /// option matches the raw "remove_diacritics=0" tokenizer argument.
         case keep
-        /// Remove diacritics from Latin script characters. This
-        /// option matches the raw "remove_diacritics=1" tokenizer argument.
+        /// Remove diacritics from Latin script characters, except from
+        /// some characters that carry several diacritics. This option
+        /// matches the raw "remove_diacritics=1" tokenizer argument, the
+        /// default of SQLite.
         case removeLegacy
-        /// Remove diacritics from Latin script characters. This
+        /// Remove diacritics from all Latin script characters. This
         /// option matches the raw "remove_diacritics=2" tokenizer argument.
         case remove
     }
@@ -526,6 +528,10 @@ extension Column {
 
 extension Database {
     /// Deletes the synchronization triggers for a synchronized FTS5 table.
+    ///
+    /// See ``FTS5TableDefinition/synchronize(withTable:)``.
+    ///
+    /// - parameter tableName: The name of the full-text table.
     public func dropFTS5SynchronizationTriggers(forTable tableName: String) throws {
         try execute(sql: """
             DROP TRIGGER IF EXISTS \("__\(tableName)_ai".quotedDatabaseIdentifier);

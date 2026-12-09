@@ -68,8 +68,11 @@ public struct FTS3TokenizerDescriptor: Sendable {
     /// Related SQLite documentation: <https://www.sqlite.org/fts3.html#tokenizer>
     ///
     /// - parameters:
-    ///     - diacritics: By default SQLite will strip diacritics from
-    ///       latin characters.
+    ///     - diacritics: The handling of diacritics in Latin script
+    ///       characters. The default ``FTS3/Diacritics/removeLegacy`` does
+    ///       not remove diacritics from some characters that carry several
+    ///       of them. Use ``FTS3/Diacritics/remove`` to remove diacritics from
+    ///       all Latin script characters.
     ///     - separators: Unless empty (the default), SQLite will consider these
     ///       characters as token separators.
     ///     - tokenCharacters: Unless empty (the default), SQLite will consider
