@@ -164,7 +164,7 @@ SQLite ships with three built-in FTS3/4 tokenizers: `simple`, `porter` and `unic
 ```swift
 try db.create(virtualTable: "book", using: FTS4()) { t in
     // Pick one:
-    t.tokenizer = .simple // default
+    t.tokenizer = .simple // the default tokenizer
     t.tokenizer = .porter
     t.tokenizer = .unicode61(...)
 }
@@ -215,15 +215,18 @@ See below some examples of matches:
     ```swift
     try db.create(virtualTable: "book", using: FTS4()) { t in
         t.tokenizer = .unicode61()
+        t.tokenizer = .unicode61(diacritics: .remove)
         t.tokenizer = .unicode61(diacritics: .keep)
     }
     ```
     
     The "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters by default, and matches "jérôme" with "jerome". This behavior can be disabled, as in the example above.
+    It strips diacritics from latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
-    It does not provide stemming, and won't match "databases" with "database".
+    Caveat: for [compatibility reasons](https://www.sqlite.org/fts3.html#tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()`.
+    
+    The unicode61 tokenizer does not provide stemming, and won't match "databases" with "database".
 
 See [SQLite tokenizers](https://www.sqlite.org/fts3.html#tokenizer) for more information.
 
@@ -396,7 +399,7 @@ SQLite ships with three built-in FTS5 tokenizers: `ascii`, `porter` and `unicode
 ```swift
 try db.create(virtualTable: "book", using: FTS5()) { t in
     // Pick one:
-    t.tokenizer = .unicode61() // default
+    t.tokenizer = .unicode61() // the default tokenizer (see caveat below)
     t.tokenizer = .unicode61(...)
     t.tokenizer = .ascii
     t.tokenizer = .porter(...)
@@ -421,16 +424,19 @@ See below some examples of matches:
     
     ```swift
     try db.create(virtualTable: "book", using: FTS5()) { t in
-        t.tokenizer = .unicode61()
+        t.tokenizer = .unicode61() // the default tokenizer
+        t.tokenizer = .unicode61(diacritics: .remove)
         t.tokenizer = .unicode61(diacritics: .keep)
     }
     ```
     
     The default "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters by default, and matches "jérôme" with "jerome". This behavior can be disabled, as in the example above.
+    It strips diacritics from latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
-    It does not provide stemming, and won't match "databases" with "database".
+    Caveat: for [compatibility reasons](https://www.sqlite.org/fts5.html#unicode61_tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()` or the default tokenizer.
+    
+    The unicode61 tokenizer does not provide stemming, and won't match "databases" with "database".
 
 - **ascii**
     

@@ -62,10 +62,12 @@ public struct FTS5 {
         /// Do not remove diacritics from Latin script characters. This
         /// option matches the raw "remove_diacritics=0" tokenizer argument.
         case keep
-        /// Remove diacritics from Latin script characters. This
-        /// option matches the raw "remove_diacritics=1" tokenizer argument.
+        /// Remove diacritics from Latin script characters, except from
+        /// some characters that carry several diacritics. This option
+        /// matches the raw "remove_diacritics=1" tokenizer argument, the
+        /// default of SQLite.
         case removeLegacy
-        /// Remove diacritics from Latin script characters. This
+        /// Remove diacritics from all Latin script characters. This
         /// option matches the raw "remove_diacritics=2" tokenizer argument.
         case remove
     }
