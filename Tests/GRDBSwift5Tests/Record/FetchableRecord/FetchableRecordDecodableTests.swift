@@ -109,6 +109,53 @@ extension FetchableRecordDecodableTests {
             XCTAssertEqual(s.date, Date(timeIntervalSince1970: 0))
         }
     }
+    
+    func testSingleValueContainerRoundTripWithKeyedDatabaseValueConvertible() throws {
+        // A Codable type that is stored as JSON in a database column.
+        struct Point: Codable, Equatable, DatabaseValueConvertible {
+            var x: Int
+            var y: Int
+        }
+        
+        // A record that encodes and decodes a Point from its single-value
+        // container. Since a record can't encode a single value, the
+        // keyed Encodable conformance of Point is used: Point is encoded
+        // in the "x" and "y" columns. Decoding must read them back.
+        struct PointRecord: FetchableRecord, PersistableRecord, Codable, Equatable {
+            static let databaseTableName = "point"
+            var point: Point
+            
+            init(point: Point) {
+                self.point = point
+            }
+            
+            init(from decoder: Decoder) throws {
+                point = try decoder.singleValueContainer().decode(Point.self)
+            }
+            
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.singleValueContainer()
+                try container.encode(point)
+            }
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.write { db in
+            try db.create(table: "point") { t in
+                t.column("x", .integer)
+                t.column("y", .integer)
+            }
+            
+            let record = PointRecord(point: Point(x: 1, y: 2))
+            try record.insert(db)
+            
+            let row = try Row.fetchOne(db, sql: "SELECT * FROM point")
+            XCTAssertEqual(row, ["x": 1, "y": 2])
+            
+            let fetchedRecord = try PointRecord.fetchOne(db)
+            XCTAssertEqual(fetchedRecord, record)
+        }
+    }
 }
 
 // MARK: - Different kinds of single-value properties
