@@ -156,6 +156,8 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **New**: `ValueObservation` and `SharedValueObservation` can be started from any actor, not only the main actor, and notify fresh values on this actor.
 - **New**: SQLite date and time additions: the `unixEpoch` and `timeDiff` functions, the `auto`, `julianDay`, `subsecond`, `ceiling`, and `floor` date modifiers, and, with custom SQLite builds and SQLCipher, the `endOfDay`, `endOfMonth`, and `endOfYear` date modifiers. Other date modifiers can be created from their SQL text with `SQLDateModifier(rawValue:)`.
 - **New**: `DatabaseQueue(named:)` opens shared in-memory databases with the `memdb` VFS, instead of the discouraged shared-cache mode.
+- **New**: `FTS3Pattern(matchingAllTokensWithLastPrefixIn:)` and `FTS5Pattern(matchingAllTokensWithLastPrefixIn:)` match all tokens of a string, with the last one as a prefix.
+- **Documentation Update**: The new [Full-Text Search in Records](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fulltextrecords) guide explains how to let application users find records by typing in a search field.
 - **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
