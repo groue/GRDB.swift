@@ -196,7 +196,7 @@ See below some examples of matches:
     
     It does not provide stemming, and won't match "databases" with "database".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
     
 - **porter**
     
@@ -208,7 +208,7 @@ See below some examples of matches:
     
     The "porter" tokenizer compares English words according to their roots: it matches "database" with "databases", and "frustration" with "frustrated".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
 
 - **unicode61**
     
@@ -222,7 +222,7 @@ See below some examples of matches:
     
     The "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
+    It strips diacritics from Latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
     Caveat: for [compatibility reasons](https://www.sqlite.org/fts3.html#tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()`.
     
@@ -432,7 +432,7 @@ See below some examples of matches:
     
     The default "unicode61" tokenizer is case-insensitive for unicode characters. It matches "Jérôme" with "JÉRÔME".
     
-    It strips diacritics from latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
+    It strips diacritics from Latin script characters, and matches "jérôme" with "jerome". This behavior can be disabled with the `.keep` option.
     
     Caveat: for [compatibility reasons](https://www.sqlite.org/fts5.html#unicode61_tokenizer), the default behavior does not strip diacritics from some characters that carry several of them, and won't match "Ằn" with "an". To strip diacritics from all Latin script characters, prefer `.unicode61(diacritics: .remove)` over `.unicode61()` or the default tokenizer.
     
@@ -450,7 +450,7 @@ See below some examples of matches:
     
     It does not provide stemming, and won't match "databases" with "database".
     
-    It does not strip diacritics from latin script characters, and won't match "jérôme" with "jerome".
+    It does not strip diacritics from Latin script characters, and won't match "jérôme" with "jerome".
     
 - **porter**
     
@@ -464,7 +464,7 @@ See below some examples of matches:
     
     The porter tokenizer is a wrapper tokenizer which compares English words according to their roots: it matches "database" with "databases", and "frustration" with "frustrated".
     
-    It strips diacritics from latin script characters if it wraps unicode61, and does not if it wraps ascii (see the example above).
+    It strips diacritics from Latin script characters if it wraps unicode61, and does not if it wraps ascii (see the example above).
 
 See [SQLite tokenizers](https://www.sqlite.org/fts5.html#tokenizers) for more information, and [custom FTS5 tokenizers](FTS5Tokenizers.md) in order to add your own tokenizers.
 
