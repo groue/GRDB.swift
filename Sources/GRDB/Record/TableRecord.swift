@@ -41,8 +41,8 @@ import Foundation
 ///
 /// - ``deleteAll(_:)``
 /// - ``deleteAll(_:ids:)``
-/// - ``deleteAll(_:keys:)-5l3ih``
-/// - ``deleteAll(_:keys:)-5s1jg``
+/// - ``deleteAll(_:keys:)-5b4ee``
+/// - ``deleteAll(_:keys:)-1s3ak``
 /// - ``deleteOne(_:id:)``
 /// - ``deleteOne(_:key:)-413u8``
 /// - ``deleteOne(_:key:)-5pdh5``
@@ -132,8 +132,8 @@ import Foundation
 /// - ``select(_:)-5oylt``
 /// - ``select(_:as:)-1puz3``
 /// - ``select(_:as:)-tjh0``
-/// - ``updateAll(_:onConflict:_:)-7vv9x``
-/// - ``updateAll(_:onConflict:_:)-7atfw``
+/// - ``updateAll(_:onConflict:_:)-(_,_,ColumnAssignment...)``
+/// - ``updateAll(_:onConflict:_:)-(_,_,[ColumnAssignment])``
 public protocol TableRecord: SendableMetatype {
     /// A type that defines columns.
     ///

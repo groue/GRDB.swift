@@ -89,8 +89,8 @@
 /// - ``deleteAndFetchStatement(_:selection:)``
 /// - ``select(_:as:)-282xc``
 /// - ``select(_:as:)-3o8qw``
-/// - ``updateAll(_:onConflict:_:)-9r4v``
-/// - ``updateAll(_:onConflict:_:)-49qg8``
+/// - ``updateAll(_:onConflict:_:)-(_,_,ColumnAssignment...)``
+/// - ``updateAll(_:onConflict:_:)-(_,_,[ColumnAssignment])``
 /// - ``updateAndFetchCursor(_:onConflict:_:)``
 /// - ``updateAndFetchAll(_:onConflict:_:)``
 /// - ``updateAndFetchSet(_:onConflict:_:)``

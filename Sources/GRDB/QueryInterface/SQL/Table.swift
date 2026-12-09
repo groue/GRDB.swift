@@ -40,8 +40,8 @@
 ///
 /// - ``deleteAll(_:)``
 /// - ``deleteAll(_:ids:)``
-/// - ``deleteAll(_:keys:)-594uc``
-/// - ``deleteAll(_:keys:)-28sff``
+/// - ``deleteAll(_:keys:)-1vujr``
+/// - ``deleteAll(_:keys:)-445fr``
 /// - ``deleteOne(_:id:)``
 /// - ``deleteOne(_:key:)-404su``
 /// - ``deleteOne(_:key:)-64wmq``
@@ -50,8 +50,8 @@
 ///
 /// - ``updateAll(_:onConflict:assignment:)``
 /// - ``updateAll(_:onConflict:assignments:)``
-/// - ``updateAll(_:onConflict:_:)-4w9b``
-/// - ``updateAll(_:onConflict:_:)-4cvap``
+/// - ``updateAll(_:onConflict:_:)-(_,_,ColumnAssignment...)``
+/// - ``updateAll(_:onConflict:_:)-(_,_,[ColumnAssignment])``
 ///
 /// ### Building Query Interface Requests
 ///
