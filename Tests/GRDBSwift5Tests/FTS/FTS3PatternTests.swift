@@ -85,12 +85,11 @@ class FTS3PatternTests: GRDBTestCase {
                 ("FOOÉı👨👨🏿🇫🇷🇨🇮", "fooÉı👨👨🏿🇫🇷🇨🇮", 0),
             ]
             for (string, expectedRawPattern, expectedCount) in cases {
-                if let pattern = FTS3Pattern(matchingAnyTokenIn: string) {
-                    let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
-                    XCTAssertEqual(rawPattern, expectedRawPattern)
-                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
-                    XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
-                }
+                let pattern = try XCTUnwrap(FTS3Pattern(matchingAnyTokenIn: string))
+                let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
+                XCTAssertEqual(rawPattern, expectedRawPattern)
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
+                XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
             }
         }
     }
@@ -115,12 +114,11 @@ class FTS3PatternTests: GRDBTestCase {
                 ("FOOÉı👨👨🏿🇫🇷🇨🇮", "fooÉı👨👨🏿🇫🇷🇨🇮", 0),
             ]
             for (string, expectedRawPattern, expectedCount) in cases {
-                if let pattern = FTS3Pattern(matchingAllTokensIn: string) {
-                    let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
-                    XCTAssertEqual(rawPattern, expectedRawPattern)
-                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
-                    XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
-                }
+                let pattern = try XCTUnwrap(FTS3Pattern(matchingAllTokensIn: string))
+                let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
+                XCTAssertEqual(rawPattern, expectedRawPattern)
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
+                XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
             }
         }
     }
@@ -142,15 +140,15 @@ class FTS3PatternTests: GRDBTestCase {
                 ("^Mob*", "mob*", 1),
                 (" \t\nyears \t\nmonth \t\n", "years month*", 1),
                 ("\"years months day\"", "years months day*", 1),
+                ("year months", "year months*", 0),
                 ("FOOÉı👨👨🏿🇫🇷", "fooÉı👨👨🏿🇫🇷*", 0),
             ]
             for (string, expectedRawPattern, expectedCount) in cases {
-                if let pattern = FTS3Pattern(matchingAllTokensWithLastPrefixIn: string) {
-                    let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
-                    XCTAssertEqual(rawPattern, expectedRawPattern)
-                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
-                    XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
-                }
+                let pattern = try XCTUnwrap(FTS3Pattern(matchingAllTokensWithLastPrefixIn: string))
+                let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
+                XCTAssertEqual(rawPattern, expectedRawPattern)
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
+                XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
             }
         }
     }
@@ -175,12 +173,11 @@ class FTS3PatternTests: GRDBTestCase {
                 ("FOOÉı👨👨🏿🇫🇷", "fooÉı👨👨🏿🇫🇷*", 0),
             ]
             for (string, expectedRawPattern, expectedCount) in cases {
-                if let pattern = FTS3Pattern(matchingAllPrefixesIn: string) {
-                    let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
-                    XCTAssertEqual(rawPattern, expectedRawPattern)
-                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
-                    XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
-                }
+                let pattern = try XCTUnwrap(FTS3Pattern(matchingAllPrefixesIn: string))
+                let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
+                XCTAssertEqual(rawPattern, expectedRawPattern)
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
+                XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
             }
         }
     }
@@ -205,12 +202,11 @@ class FTS3PatternTests: GRDBTestCase {
                 ("FOOÉı👨👨🏿🇫🇷🇨🇮", "\"fooÉı👨👨🏿🇫🇷🇨🇮\"", 0),
             ]
             for (string, expectedRawPattern, expectedCount) in cases {
-                if let pattern = FTS3Pattern(matchingPhrase: string) {
-                    let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
-                    XCTAssertEqual(rawPattern, expectedRawPattern)
-                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
-                    XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
-                }
+                let pattern = try XCTUnwrap(FTS3Pattern(matchingPhrase: string))
+                let rawPattern = String.fromDatabaseValue(pattern.databaseValue)!
+                XCTAssertEqual(rawPattern, expectedRawPattern)
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM books WHERE books MATCH ?", arguments: [pattern])!
+                XCTAssertEqual(count, expectedCount, "Expected pattern \(String(reflecting: rawPattern)) to yield \(expectedCount) results")
             }
         }
     }
