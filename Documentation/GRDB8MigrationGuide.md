@@ -9,6 +9,7 @@ Migrating From GRDB 7 to GRDB 8
 - [SQLCipher](#sqlcipher)
 - [Starting Value Observations](#starting-value-observations)
 - [Shorthand Closure Notation in Asynchronous Database Accesses](#shorthand-closure-notation-in-asynchronous-database-accesses)
+- [Decoding Prefetched Associations](#decoding-prefetched-associations)
 - [Removing Duplicate Observed Values](#removing-duplicate-observed-values)
 - [Cached Statements](#cached-statements)
 - [WAL Mode and In-Memory Databases](#wal-mode-and-in-memory-databases)
@@ -121,6 +122,46 @@ let players = try await dbQueue.read { db in
 Applications compiled in the Swift 6 language mode do not need to adapt their usages of the shorthand closure notation.
 
 Synchronous database accesses are not affected, and still accept the shorthand closure notation in all language modes.
+
+## Decoding Prefetched Associations
+
+In GRDB 8, records decode the properties that hold values prefetched by `including(all:)`, using the `FetchableRecord` or `DatabaseValueConvertible` conformance of those values, when available, instead of `Decodable`. Columns and other associated records were already decoded this way.
+
+This fixes an unexpected GRDB 7 behavior, which would ignore those `FetchableRecord` or `DatabaseValueConvertible` conformances, and consider the `Decodable` conformance only.
+
+For example, a `DatabaseValueConvertible` type that wraps a `UUID` would fail to decode a database blob, because the `Decodable` conformance of `UUID` only accepts strings. If such a type implements `init(from decoder: any Decoder)` with a workaround for this problem, this workaround can be removed (see [#1802](https://github.com/groue/GRDB.swift/discussions/1802)).
+
+This change impacts prefetched dates that are decoded from numerical values in the database. GRDB 7 decodes seconds since 2001 (the `Decodable` implementation of `Date`). GRDB 8 decodes seconds since 1970 (the `DatabaseValueConvertible` implementation of `Date`). No error is thrown, but the decoded dates are 31 years off:
+
+```swift
+struct PlayerInfo: Decodable, FetchableRecord {
+    var player: Player
+    // GRDB 7: Decodes numerical values as seconds since 2001
+    // GRDB 8: Decodes numerical values as seconds since 1970
+    var scoreDates: [Date]
+}
+
+let request = Player.including(all: Player.scores
+    .select(Column("date"))
+    .forKey("scoreDates"))
+let playerInfos = try PlayerInfo.fetchAll(db, request)
+```
+
+To preserve the old behavior with GRDB 8, declare the `.timeIntervalSinceReferenceDate` date decoding strategy in the record that prefetches those dates:
+
+```swift
+// GRDB 8 (same behavior as GRDB 7)
+struct PlayerInfo: Decodable, FetchableRecord {
+    static func databaseDateDecodingStrategy(
+        for column: String
+    ) -> DatabaseDateDecodingStrategy {
+        .timeIntervalSinceReferenceDate
+    }
+
+    var player: Player
+    var scoreDates: [Date]
+}
+```
 
 ## Removing Duplicate Observed Values
 
