@@ -324,7 +324,7 @@ let documents = try Document.filter { $0.content.match(pattern) }.fetchAll(db)
 
 **FTS5 full-text tables store and index textual content.**
 
-To use FTS5, you'll need a [custom SQLite build] that activates the `SQLITE_ENABLE_FTS5` compilation option.
+FTS5 requires an SQLite library that includes the FTS5 engine, such as the SQLite that ships with Apple operating systems. With a [custom SQLite build](CustomSQLiteBuilds.md), activate the `SQLITE_ENABLE_FTS5` compilation option.
 
 Create FTS5 tables with the `create(virtualTable:options:using:_:)` method:
 
