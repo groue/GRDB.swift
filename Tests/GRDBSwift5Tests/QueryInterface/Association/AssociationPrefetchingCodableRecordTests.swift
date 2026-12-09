@@ -1526,4 +1526,334 @@ class AssociationPrefetchingCodableRecordTests: GRDBTestCase {
             }
         }
     }
+    
+    // Regression test for <https://github.com/groue/GRDB.swift/issues/1804>
+    func testIncludingAllHasMany_FetchableRecordIsPreferredOverDecodable() throws {
+        struct CustomizedB: TableRecord, FetchableRecord, Decodable, Equatable {
+            static let databaseTableName = "b"
+            var colb1: Int64
+            var colb2: Int64?
+            var colb3: String
+            
+            init(colb1: Int64, colb2: Int64?, colb3: String) {
+                self.colb1 = colb1
+                self.colb2 = colb2
+                self.colb3 = colb3
+            }
+            
+            init(row: Row) throws {
+                colb1 = row["colb1"]
+                colb2 = row["colb2"]
+                colb3 = (row["colb3"] as String) + " (FetchableRecord)"
+            }
+        }
+        
+        struct Record: FetchableRecord, Decodable, Equatable {
+            var a: A
+            var bs: [CustomizedB]
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.read { db in
+            let request = A
+                .including(all: A
+                    .hasMany(CustomizedB.self)
+                    .orderByPrimaryKey())
+                .orderByPrimaryKey()
+                
+            let records = try Record.fetchAll(db, request)
+            try XCTAssertEqual(records, [
+                Record(
+                    a: A(row: ["cola1": 1, "cola2": "a1"]),
+                    bs: [
+                        CustomizedB(colb1: 4, colb2: 1, colb3: "b1 (FetchableRecord)"),
+                        CustomizedB(colb1: 5, colb2: 1, colb3: "b2 (FetchableRecord)"),
+                    ]),
+                Record(
+                    a: A(row: ["cola1": 2, "cola2": "a2"]),
+                    bs: [
+                        CustomizedB(colb1: 6, colb2: 2, colb3: "b3 (FetchableRecord)"),
+                    ]),
+                Record(
+                    a: A(row: ["cola1": 3, "cola2": "a3"]),
+                    bs: []),
+            ])
+        }
+    }
+    
+    // Regression test for <https://github.com/groue/GRDB.swift/issues/1804>
+    func testIncludingAllHasManyScalar_DatabaseValueConvertibleIsPreferredOverDecodable() throws {
+        struct Value: Decodable, DatabaseValueConvertible, Hashable {
+            var string: String
+            
+            init(string: String) {
+                self.string = string
+            }
+            
+            init(from decoder: Decoder) throws {
+                let container = try decoder.singleValueContainer()
+                string = try container.decode(String.self) + " (Decodable)"
+            }
+            
+            var databaseValue: DatabaseValue {
+                fatalError("irrelevant")
+            }
+            
+            static func fromDatabaseValue(_ dbValue: DatabaseValue) -> Value? {
+                String.fromDatabaseValue(dbValue).map { Value(string: $0 + " (DatabaseValueConvertible)") }
+            }
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.read { db in
+            let request = A
+                .including(all: A
+                    .hasMany(B.self)
+                    .select(Column("colb3"))
+                    .order(Column("colb3")))
+                .orderByPrimaryKey()
+                
+            // Array
+            do {
+                struct Record: FetchableRecord, Decodable, Equatable {
+                    var a: A
+                    var bs: [Value]
+                }
+                
+                let records = try Record.fetchAll(db, request)
+                try XCTAssertEqual(records, [
+                    Record(
+                        a: A(row: ["cola1": 1, "cola2": "a1"]),
+                        bs: [
+                            Value(string: "b1 (DatabaseValueConvertible)"),
+                            Value(string: "b2 (DatabaseValueConvertible)"),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 2, "cola2": "a2"]),
+                        bs: [
+                            Value(string: "b3 (DatabaseValueConvertible)"),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 3, "cola2": "a3"]),
+                        bs: []),
+                ])
+            }
+            
+            // Set
+            do {
+                struct Record: FetchableRecord, Decodable, Equatable {
+                    var a: A
+                    var bs: Set<Value>
+                }
+                
+                let records = try Record.fetchAll(db, request)
+                try XCTAssertEqual(records, [
+                    Record(
+                        a: A(row: ["cola1": 1, "cola2": "a1"]),
+                        bs: [
+                            Value(string: "b1 (DatabaseValueConvertible)"),
+                            Value(string: "b2 (DatabaseValueConvertible)"),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 2, "cola2": "a2"]),
+                        bs: [
+                            Value(string: "b3 (DatabaseValueConvertible)"),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 3, "cola2": "a3"]),
+                        bs: []),
+                ])
+            }
+            
+            // Single-value wrapper
+            do {
+                struct Wrapper: Decodable, Equatable {
+                    var value: Value
+                    
+                    init(value: Value) {
+                        self.value = value
+                    }
+                    
+                    init(from decoder: Decoder) throws {
+                        let container = try decoder.singleValueContainer()
+                        value = try container.decode(Value.self)
+                    }
+                }
+                
+                struct Record: FetchableRecord, Decodable, Equatable {
+                    var a: A
+                    var bs: [Wrapper]
+                }
+                
+                let records = try Record.fetchAll(db, request)
+                try XCTAssertEqual(records, [
+                    Record(
+                        a: A(row: ["cola1": 1, "cola2": "a1"]),
+                        bs: [
+                            Wrapper(value: Value(string: "b1 (DatabaseValueConvertible)")),
+                            Wrapper(value: Value(string: "b2 (DatabaseValueConvertible)")),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 2, "cola2": "a2"]),
+                        bs: [
+                            Wrapper(value: Value(string: "b3 (DatabaseValueConvertible)")),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 3, "cola2": "a3"]),
+                        bs: []),
+                ])
+            }
+        }
+    }
+    
+    func testIncludingAllHasManyScalar_DateDecodingStrategy() throws {
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.read { db in
+            // Array
+            do {
+                // The date decoding strategy of the record that prefetches
+                // dates must be used.
+                struct Record: FetchableRecord, Decodable, Equatable {
+                    // Decodes "b1" as 1970-01-01 00:00:01 +0000, etc.
+                    static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
+                        guard column == "colb3" else { return .deferredToDate }
+                        return .custom { dbValue in
+                            String.fromDatabaseValue(dbValue).map { string in
+                                Date(timeIntervalSince1970: Double(string.dropFirst())!)
+                            }
+                        }
+                    }
+                    
+                    var a: A
+                    var bs: [Date]
+                }
+                
+                let request = A
+                    .including(all: A
+                        .hasMany(B.self)
+                        .select(Column("colb3"))
+                        .order(Column("colb3")))
+                    .orderByPrimaryKey()
+                    
+                let records = try Record.fetchAll(db, request)
+                try XCTAssertEqual(records, [
+                    Record(
+                        a: A(row: ["cola1": 1, "cola2": "a1"]),
+                        bs: [
+                            Date(timeIntervalSince1970: 1),
+                            Date(timeIntervalSince1970: 2),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 2, "cola2": "a2"]),
+                        bs: [
+                            Date(timeIntervalSince1970: 3),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 3, "cola2": "a3"]),
+                        bs: []),
+                ])
+            }
+            
+            // Array of optionals
+            do {
+                // The date decoding strategy of the record that prefetches
+                // dates must be used.
+                struct Record: FetchableRecord, Decodable, Equatable {
+                    // Decodes "b1" as 1970-01-01 00:00:01 +0000, etc.
+                    static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
+                        guard column == "colb3" else { return .deferredToDate }
+                        return .custom { dbValue in
+                            String.fromDatabaseValue(dbValue).map { string in
+                                Date(timeIntervalSince1970: Double(string.dropFirst())!)
+                            }
+                        }
+                    }
+                    
+                    var a: A
+                    var bs: [Date?]
+                }
+                
+                let request = A
+                    .including(all: A
+                        .hasMany(B.self)
+                        .select(sql: "NULLIF(colb3, 'b2') AS colb3")
+                        .order(Column("colb1")))
+                    .orderByPrimaryKey()
+                    
+                let records = try Record.fetchAll(db, request)
+                try XCTAssertEqual(records, [
+                    Record(
+                        a: A(row: ["cola1": 1, "cola2": "a1"]),
+                        bs: [
+                            Date(timeIntervalSince1970: 1),
+                            nil,
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 2, "cola2": "a2"]),
+                        bs: [
+                            Date(timeIntervalSince1970: 3),
+                        ]),
+                    Record(
+                        a: A(row: ["cola1": 3, "cola2": "a3"]),
+                        bs: []),
+                ])
+            }
+        }
+    }
+    
+    func testIncludingAllHasMany_PrefetchedRecordDateDecodingStrategy() throws {
+        // A prefetched record must be decoded with its own date
+        // decoding strategy.
+        struct DatedB: TableRecord, FetchableRecord, Decodable, Equatable {
+            static let databaseTableName = "b"
+            
+            // Decodes "b1" as 1970-01-01 00:00:01 +0000, etc.
+            static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
+                .custom { dbValue in
+                    String.fromDatabaseValue(dbValue).map { string in
+                        Date(timeIntervalSince1970: Double(string.dropFirst())!)
+                    }
+                }
+            }
+            
+            var colb1: Int64
+            var colb3: Date
+        }
+        
+        struct Record: FetchableRecord, Decodable, Equatable {
+            static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
+                .custom { _ in .distantPast }
+            }
+            
+            var a: A
+            var bs: [DatedB]
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.read { db in
+            let request = A
+                .including(all: A
+                    .hasMany(DatedB.self, key: "bs")
+                    .orderByPrimaryKey())
+                .orderByPrimaryKey()
+                
+            let records = try Record.fetchAll(db, request)
+            try XCTAssertEqual(records, [
+                Record(
+                    a: A(row: ["cola1": 1, "cola2": "a1"]),
+                    bs: [
+                        DatedB(colb1: 4, colb3: Date(timeIntervalSince1970: 1)),
+                        DatedB(colb1: 5, colb3: Date(timeIntervalSince1970: 2)),
+                    ]),
+                Record(
+                    a: A(row: ["cola1": 2, "cola2": "a2"]),
+                    bs: [
+                        DatedB(colb1: 6, colb3: Date(timeIntervalSince1970: 3)),
+                    ]),
+                Record(
+                    a: A(row: ["cola1": 3, "cola2": "a3"]),
+                    bs: []),
+            ])
+        }
+    }
 }

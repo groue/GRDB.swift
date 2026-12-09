@@ -53,6 +53,62 @@ extension FetchableRecordDecodableTests {
             XCTAssertEqual(s.value, "foo (FetchableRecord)")
         }
     }
+    
+    func testSingleValueContainerWithDatabaseValueConvertible() throws {
+        // DatabaseValueConvertible must be preferred over init(from:).
+        struct Value: Decodable, DatabaseValueConvertible {
+            var string: String
+            
+            init(string: String) {
+                self.string = string
+            }
+            
+            init(from decoder: Decoder) throws {
+                string = try decoder.singleValueContainer().decode(String.self) + " (Decodable)"
+            }
+            
+            var databaseValue: DatabaseValue {
+                fatalError("irrelevant")
+            }
+            
+            static func fromDatabaseValue(_ dbValue: DatabaseValue) -> Value? {
+                String.fromDatabaseValue(dbValue).map { Value(string: $0 + " (DatabaseValueConvertible)") }
+            }
+        }
+        
+        struct Struct : FetchableRecord, Decodable {
+            let value: Value
+            
+            init(from decoder: Decoder) throws {
+                value = try decoder.singleValueContainer().decode(Value.self)
+            }
+        }
+        
+        do {
+            let s = try Struct(row: ["value": "foo"])
+            XCTAssertEqual(s.value.string, "foo (DatabaseValueConvertible)")
+        }
+    }
+    
+    func testSingleValueContainerWithDate() throws {
+        // The date decoding strategy of the record must be used.
+        struct Struct : FetchableRecord, Decodable {
+            static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
+                .custom { _ in column == "date" ? Date(timeIntervalSince1970: 0) : nil }
+            }
+            
+            let date: Date
+            
+            init(from decoder: Decoder) throws {
+                date = try decoder.singleValueContainer().decode(Date.self)
+            }
+        }
+        
+        do {
+            let s = try Struct(row: ["date": "foo"])
+            XCTAssertEqual(s.date, Date(timeIntervalSince1970: 0))
+        }
+    }
 }
 
 // MARK: - Different kinds of single-value properties

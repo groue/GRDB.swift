@@ -422,6 +422,79 @@ extension MutablePersistableRecordEncodableTests {
             return .rollback
         }
     }
+    
+    func testSingleValueEncodablePropertyWrappingDatabaseValueConvertible() throws {
+        // A value that is not DatabaseValueConvertible, but encodes
+        // a DatabaseValueConvertible value in a single-value container.
+        // DatabaseValueConvertible must be preferred over encode(to:).
+        struct NestedValue : Encodable, DatabaseValueConvertible {
+            let string: String
+            
+            init(string: String) {
+                self.string = string
+            }
+            
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.singleValueContainer()
+                try container.encode(string + " (Encodable)")
+            }
+            
+            // DatabaseValueConvertible adoption
+            
+            var databaseValue: DatabaseValue {
+                (string + " (DatabaseValueConvertible)").databaseValue
+            }
+            
+            static func fromDatabaseValue(_ databaseValue: DatabaseValue) -> NestedValue? {
+                fatalError("irrelevant")
+            }
+        }
+        
+        struct Value : Encodable {
+            let nestedValue: NestedValue
+            
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.singleValueContainer()
+                try container.encode(nestedValue)
+            }
+        }
+        
+        struct Struct : MutablePersistableRecord, Encodable {
+            static let databaseTableName = "t1"
+            let value: Value
+            let optionalValue: Value?
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { db in
+            try db.create(table: "t1") { t in
+                t.column("value", .text)
+                t.column("optionalValue", .text)
+            }
+        }
+        
+        try dbQueue.inTransaction { db in
+            var value = Struct(
+                value: Value(nestedValue: NestedValue(string: "foo")),
+                optionalValue: Value(nestedValue: NestedValue(string: "bar")))
+            try assert(value, isEncodedIn: ["value": "foo (DatabaseValueConvertible)", "optionalValue": "bar (DatabaseValueConvertible)"])
+            
+            try value.insert(db)
+            let row = try Row.fetchOne(db, sql: "SELECT * FROM t1")!
+            XCTAssertEqual(row, ["value": "foo (DatabaseValueConvertible)", "optionalValue": "bar (DatabaseValueConvertible)"])
+            return .rollback
+        }
+        
+        try dbQueue.inTransaction { db in
+            var value = Struct(value: Value(nestedValue: NestedValue(string: "foo")), optionalValue: nil)
+            try assert(value, isEncodedIn: ["value": "foo (DatabaseValueConvertible)", "optionalValue": nil])
+            
+            try value.insert(db)
+            let row = try Row.fetchOne(db, sql: "SELECT * FROM t1")!
+            XCTAssertEqual(row, ["value": "foo (DatabaseValueConvertible)", "optionalValue": nil])
+            return .rollback
+        }
+    }
 }
 
 // MARK: - Foundation Codable Types
