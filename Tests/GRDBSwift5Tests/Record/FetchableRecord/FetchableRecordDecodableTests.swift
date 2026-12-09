@@ -55,7 +55,9 @@ extension FetchableRecordDecodableTests {
     }
     
     func testSingleValueContainerWithDatabaseValueConvertible() throws {
-        // DatabaseValueConvertible must be preferred over init(from:).
+        // A record is decoded as it is encoded. Since a record can't
+        // encode a single database value, Decodable must be preferred
+        // over DatabaseValueConvertible.
         struct Value: Decodable, DatabaseValueConvertible {
             var string: String
             
@@ -86,27 +88,7 @@ extension FetchableRecordDecodableTests {
         
         do {
             let s = try Struct(row: ["value": "foo"])
-            XCTAssertEqual(s.value.string, "foo (DatabaseValueConvertible)")
-        }
-    }
-    
-    func testSingleValueContainerWithDate() throws {
-        // The date decoding strategy of the record must be used.
-        struct Struct : FetchableRecord, Decodable {
-            static func databaseDateDecodingStrategy(for column: String) -> DatabaseDateDecodingStrategy {
-                .custom { _ in column == "date" ? Date(timeIntervalSince1970: 0) : nil }
-            }
-            
-            let date: Date
-            
-            init(from decoder: Decoder) throws {
-                date = try decoder.singleValueContainer().decode(Date.self)
-            }
-        }
-        
-        do {
-            let s = try Struct(row: ["date": "foo"])
-            XCTAssertEqual(s.date, Date(timeIntervalSince1970: 0))
+            XCTAssertEqual(s.value.string, "foo (Decodable)")
         }
     }
     

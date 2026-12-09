@@ -84,7 +84,11 @@ public class FetchableRecordDecoder {
     /// - Returns: An instance of the specified record type, if the decoder
     ///   can parse the database row.
     public func decode<T: FetchableRecord & Decodable>(_ type: T.Type, from row: Row) throws -> T {
-        let decoder = _RowDecoder<T>(row: row, codingPath: [], columnDecodingStrategy: T.databaseColumnDecodingStrategy)
+        let decoder = _RowDecoder<T>(
+            row: row,
+            codingPath: [],
+            columnDecodingStrategy: T.databaseColumnDecodingStrategy,
+            decodesPrefetchedValue: false)
         return try T(from: decoder)
     }
 }
@@ -96,6 +100,11 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
     var row: Row
     var codingPath: [CodingKey]
     var columnDecodingStrategy: DatabaseColumnDecodingStrategy
+    /// Whether the row holds a prefetched value, in its first column.
+    ///
+    /// When false, the row holds a record: values decoded from a
+    /// single-value container are decoded as records encode them.
+    var decodesPrefetchedValue: Bool
     var userInfo: [CodingUserInfoKey: Any] { R.databaseDecodingUserInfo }
     
     func container<Key>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
@@ -121,12 +130,13 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
     }
     
     func singleValueContainer() throws -> SingleValueDecodingContainer {
-        guard let key = codingPath.last else {
+        guard !decodesPrefetchedValue, let key = codingPath.last else {
             // Not yet sure what we are decoding, this will be decided in the SingleValueDecodingContainer functions.
             // For decoding an array of scalars (in case of prefetched rows) we pick the first column.
             return SingleValueRowDecoder(
                 columnDecoder: ColumnDecoder<R>(row: row, columnIndex: 0, codingPath: codingPath),
-                columnDecodingStrategy: columnDecodingStrategy
+                columnDecodingStrategy: columnDecodingStrategy,
+                decodesPrefetchedValue: decodesPrefetchedValue
             )
         }
         guard let index = row.index(forColumn: key.stringValue) else {
@@ -410,7 +420,8 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
                 return KeyedDecodingContainer(KeyedContainer<NestedKey>(decoder: _RowDecoder(
                     row: scopedRow,
                     codingPath: codingPath + [key],
-                    columnDecodingStrategy: decoder.columnDecodingStrategy)))
+                    columnDecodingStrategy: decoder.columnDecodingStrategy,
+                    decodesPrefetchedValue: false)))
             }
             
             // Don't look for prefetched rows: those need a unkeyed container.
@@ -449,7 +460,11 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
                 // Prefer FetchableRecord decoding over Decodable.
                 return try type.init(row: row) as! T
             } else {
-                let decoder = _RowDecoder(row: row, codingPath: codingPath, columnDecodingStrategy: .useDefaultKeys)
+                let decoder = _RowDecoder(
+                    row: row,
+                    codingPath: codingPath,
+                    columnDecodingStrategy: .useDefaultKeys,
+                    decodesPrefetchedValue: false)
                 return try T(from: decoder)
             }
         }
@@ -492,6 +507,8 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
 private struct SingleValueRowDecoder<R: FetchableRecord>: SingleValueDecodingContainer {
     var columnDecoder: ColumnDecoder<R>
     var columnDecodingStrategy: DatabaseColumnDecodingStrategy
+    /// See `_RowDecoder.decodesPrefetchedValue`.
+    var decodesPrefetchedValue: Bool
     let codingPath: [any CodingKey] = []
     
     func decodeNil() -> Bool { columnDecoder.decodeNil() }
@@ -519,15 +536,18 @@ private struct SingleValueRowDecoder<R: FetchableRecord>: SingleValueDecodingCon
             // Prefer FetchableRecord decoding over Decodable.
             return try type.init(row: columnDecoder.row) as! T
             
-        } else if let value = try columnDecoder.decodeDatabaseValue(type) {
-            // Prefer DatabaseValueConvertible decoding over Decodable.
+        } else if decodesPrefetchedValue, let value = try columnDecoder.decodeDatabaseValue(type) {
+            // Prefer DatabaseValueConvertible decoding over Decodable,
+            // for prefetched values only. A record is decoded as it is
+            // encoded, and a record can't encode a single database value.
             return value
             
         } else {
             let decoder = _RowDecoder<R>(
                 row: columnDecoder.row,
                 codingPath: [],
-                columnDecodingStrategy: columnDecodingStrategy
+                columnDecodingStrategy: columnDecodingStrategy,
+                decodesPrefetchedValue: decodesPrefetchedValue
             )
             return try T(from: decoder)
         }
@@ -585,7 +605,8 @@ extension PrefetchedRowsDecoder: UnkeyedDecodingContainer {
             let decoder = _RowDecoder<R>(
                 row: row,
                 codingPath: codingPath,
-                columnDecodingStrategy: .useDefaultKeys)
+                columnDecodingStrategy: .useDefaultKeys,
+                decodesPrefetchedValue: true)
             return try T(from: decoder)
         }
     }

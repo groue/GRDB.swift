@@ -159,8 +159,7 @@ GRDB adheres to [Semantic Versioning](https://semver.org/), with one exception: 
 - **New**: `FTS3Pattern(matchingAllTokensWithLastPrefixIn:)` and `FTS5Pattern(matchingAllTokensWithLastPrefixIn:)` match all tokens of a string, with the last one as a prefix.
 - **Documentation Update**: The new [Full-Text Search in Records](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fulltextrecords) guide explains how to let application users find records by typing in a search field.
 - **Fixed**: Values prefetched with `including(all:)` are decoded with their `FetchableRecord` or `DatabaseValueConvertible` conformance, when available, instead of `Decodable`.
-- **Fixed**: A `Decodable` record whose `init(from:)` decodes a value from the single-value container of its decoder uses the `DatabaseValueConvertible` conformance of this value, when available, instead of `Decodable`.
-- **Fixed**: Optional dates and data decoded from a single-value container use the date and data decoding strategies of the record, as non-optional dates and data do.
+- **Fixed**: When the type of a record property decodes an optional date or data from a single-value container, the date and data decoding strategies of the record are used, as for non-optional dates and data.
 - **Breaking Change**: Raise deployment targets for Xcode 27 compatibility: iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 9.0
 - **Breaking Change**: Raise minimal Swift version to 6.4 (Xcode 27.0)
 - **Breaking Change**: Raise minimal SQLite version to 3.36.0
