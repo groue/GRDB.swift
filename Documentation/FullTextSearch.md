@@ -28,6 +28,7 @@ let books = try Book.fetchAll(db,
 ```
 
 - **[Choosing the Full-Text Engine](#choosing-the-full-text-engine)**
+- **[Full-Text Search in Records](https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/fulltextrecords)**: a step-by-step guide that explains how to let application users find records by typing in a search field.
 - **Create Full-Text Virtual Tables**: [FTS3/4](#create-fts3-and-fts4-virtual-tables), [FTS5](#create-fts5-virtual-tables)
 - **Choosing a Tokenizer**: [FTS3/4](#fts3-and-fts4-tokenizers), [FTS5](#fts5-tokenizers)
 - **Tokenization**: [FTS3/4](#fts3-and-fts4-tokenization), [FTS5](#fts5-tokenization)
