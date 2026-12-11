@@ -314,17 +314,19 @@ extension TableRecord {
             return cached as String
         }
         let typeName = "\(Self.self)".replacingOccurrences(of: "(.)\\b.*$", with: "$1", options: [.regularExpression])
-        let initial = typeName.replacingOccurrences(of: "^([A-Z]+).*$", with: "$1", options: [.regularExpression])
-        let tableName: String
-        switch initial.count {
+        let prefix = typeName.prefix(while: { $0.isASCII && $0.isUppercase })
+        let tableName: String = switch prefix.count {
         case typeName.count:
-            tableName = initial.lowercased()
+            // "HTTP" -> "http"
+            typeName.lowercased()
         case 0:
-            tableName = typeName
+            typeName
         case 1:
-            tableName = initial.lowercased() + typeName.dropFirst()
+            // "PlayerTeam" -> "playerTeam"
+            prefix.lowercased() + typeName.dropFirst()
         default:
-            tableName = initial.dropLast().lowercased() + typeName.dropFirst(initial.count - 1)
+            // "HTTPServer" -> "httpServer"
+            prefix.dropLast().lowercased() + typeName.dropFirst(prefix.count - 1)
         }
         defaultDatabaseTableNameCache.setObject(tableName as NSString, forKey: "\(Self.self)" as NSString)
         return tableName
