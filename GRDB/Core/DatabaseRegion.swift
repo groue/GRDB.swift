@@ -251,11 +251,57 @@ extension DatabaseRegion {
             // advertises an insertion in the `document` table, but the
             // actual change events happen in the `document_content` shadow
             // table. When such a non-advertised event happens, assume that
-            // the region is modified.
+            // the region is modified, unless the event is a shadow table
+            // write that only its own virtual table can observe.
             // See https://github.com/groue/GRDB.swift/issues/620
-            return true
+            return isImpactedByUnannouncedChange(in: event.tableName)
         }
         return tableRegion.contains(rowID: event.rowID)
+    }
+    
+    /// Returns whether a change to a table that is not in the region, and
+    /// that no statement announced, impacts the region.
+    ///
+    /// When the table is a known FTS or R-Tree shadow table, only a region
+    /// that tracks its owning virtual table is impacted. FTS5 writes its
+    /// shadow tables during unrelated statements too (deferred segment
+    /// flushes), and statements that write an indexed table write
+    /// `<fts>_docsize`. Without this check, every observer of such a
+    /// statement would be notified.
+    ///
+    /// Any other unannounced change still impacts the region, and so does
+    /// a change to `<T>_<anything>` when the region tracks `T`, in case a
+    /// virtual table names its backing tables that way.
+    func isImpactedByUnannouncedChange(in tableName: String) -> Bool {
+        guard let tableRegions else { return true }
+        guard let owner = Self.shadowTableOwner(tableName),
+              tableRegions[CaseInsensitiveIdentifier(rawValue: owner)] == nil
+        else {
+            return true
+        }
+        let lowercased = tableName.lowercased()
+        return tableRegions.keys.contains { table in
+            lowercased.hasPrefix(table.rawValue.lowercased() + "_")
+        }
+    }
+    
+    /// The suffixes of the shadow tables that FTS3/4, FTS5 and R-Tree
+    /// virtual tables create, as `<virtual table>_<suffix>`.
+    private static let shadowTableSuffixes = [
+        "_content", "_docsize", "_segments", "_segdir", "_stat", // FTS3/4
+        "_data", "_idx", "_config",                              // FTS5 (with _content, _docsize)
+        "_node", "_parent", "_rowid",                            // R-Tree
+    ]
+    
+    /// Returns the name of the virtual table that owns a shadow table, or
+    /// nil if the table name does not look like a known shadow table.
+    static func shadowTableOwner(_ tableName: String) -> String? {
+        let lowercased = tableName.lowercased()
+        for suffix in shadowTableSuffixes where lowercased.hasSuffix(suffix) {
+            let owner = tableName.dropLast(suffix.count)
+            if !owner.isEmpty { return String(owner) }
+        }
+        return nil
     }
     
     /// Returns an array of all event kinds that can impact this region.
