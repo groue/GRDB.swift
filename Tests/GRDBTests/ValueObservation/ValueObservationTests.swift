@@ -1401,4 +1401,82 @@ class ValueObservationTests: GRDBTestCase {
             }
         }
     }
+    
+    // Regression test for <https://github.com/groue/GRDB.swift/issues/1917>
+    func testIssue1917_closePoolWhileObservationsNeedRefetchDoesNotDeadlock() throws {
+        dbConfiguration.maximumReaderCount = 1
+        let dbPool = try makeDatabasePool()
+        try dbPool.write { db in
+            try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
+        }
+        
+        let initialExpectation = expectation(description: "initial values")
+        initialExpectation.expectedFulfillmentCount = 3
+        
+        let errorExpectation = expectation(description: "errors after close")
+        errorExpectation.expectedFulfillmentCount = 3
+        
+        let fetchStarted = DispatchSemaphore(value: 0)
+        let releaseFetch = DispatchSemaphore(value: 0)
+        let lock = NSLock()
+        var blockedOnce = false
+        
+        let cancellables = (0..<3).map { _ in
+            ValueObservation
+                .trackingConstantRegion { db -> Int in
+                    let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM t")!
+                    if count == 1 {
+                        lock.lock()
+                        let shouldBlock = !blockedOnce
+                        if shouldBlock {
+                            blockedOnce = true
+                        }
+                        lock.unlock()
+                        if shouldBlock {
+                            fetchStarted.signal()
+                            releaseFetch.wait()
+                        }
+                    }
+                    return count
+                }
+                .start(
+                    in: dbPool,
+                    scheduling: .async(onQueue: DispatchQueue(label: "test.issue1917")),
+                    onError: { _ in
+                        errorExpectation.fulfill()
+                    },
+                    onChange: { value in
+                        if value == 0 {
+                            initialExpectation.fulfill()
+                        }
+                    })
+        }
+        
+        wait(for: [initialExpectation], timeout: 5)
+        
+        // Write 1 triggers fetches on all 3 observations; one holds the sole reader
+        // while the other two queue in the reader pool.
+        try dbPool.write { db in
+            try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+        }
+        XCTAssertEqual(fetchStarted.wait(timeout: .now() + 5), .success)
+        
+        // Write 2 moves all 3 observations into fetchingAndNeedsFetch.
+        try dbPool.write { db in
+            try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+        }
+        
+        // Close the pool and release the held reader so queued observations resume
+        // after readerPool becomes nil and hit the fetchingAndNeedsFetch path.
+        let closeExpectation = expectation(description: "close")
+        DispatchQueue.global().async {
+            try? dbPool.close()
+            closeExpectation.fulfill()
+        }
+        Thread.sleep(forTimeInterval: 0.05)
+        releaseFetch.signal()
+        
+        wait(for: [closeExpectation, errorExpectation], timeout: 5)
+        withExtendedLifetime(cancellables) { }
+    }
 }

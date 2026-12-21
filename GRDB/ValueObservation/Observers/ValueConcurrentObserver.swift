@@ -796,18 +796,22 @@ extension ValueConcurrentObserver: TransactionObserver {
     }
     
     private func setNeedsFetching(databaseAccess: DatabaseAccess) {
-        fetchingStateMutex.withLock { state in
+        let shouldFetch = fetchingStateMutex.withLock { state in
             switch state {
             case .idle:
                 state = .fetching
-                asyncFetch(databaseAccess: databaseAccess)
+                return true
                 
             case .fetching:
                 state = .fetchingAndNeedsFetch
+                return false
                 
             case .fetchingAndNeedsFetch:
-                break
+                return false
             }
+        }
+        if shouldFetch {
+            asyncFetch(databaseAccess: databaseAccess)
         }
     }
     
@@ -822,7 +826,7 @@ extension ValueConcurrentObserver: TransactionObserver {
             
             reduce(fetchResult)
             
-            fetchingStateMutex.withLock { state in
+            let shouldFetchAgain = fetchingStateMutex.withLock { state in
                 switch state {
                 case .idle:
                     // GRDB bug
@@ -830,11 +834,19 @@ extension ValueConcurrentObserver: TransactionObserver {
                     
                 case .fetching:
                     state = .idle
+                    return false
                     
                 case .fetchingAndNeedsFetch:
+                    if case .failure = fetchResult {
+                        state = .idle
+                        return false
+                    }
                     state = .fetching
-                    asyncFetch(databaseAccess: databaseAccess)
+                    return true
                 }
+            }
+            if shouldFetchAgain {
+                asyncFetch(databaseAccess: databaseAccess)
             }
         }
     }
