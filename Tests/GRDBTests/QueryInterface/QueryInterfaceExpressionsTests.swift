@@ -292,10 +292,10 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
         let closedInterval = "A"..."z"
         XCTAssertEqual(
             sql(dbQueue, tableRequest.filter(closedInterval.contains(Columns.name.collating(.nocase)))),
-            "SELECT * FROM \"readers\" WHERE \"name\" BETWEEN 'A' AND 'z' COLLATE NOCASE")
+            "SELECT * FROM \"readers\" WHERE (\"name\" COLLATE NOCASE) BETWEEN 'A' AND 'z'")
         XCTAssertEqual(
             sql(dbQueue, tableRequest.filter { closedInterval.contains($0.name.collating(.nocase)) }),
-            "SELECT * FROM \"readers\" WHERE \"name\" BETWEEN 'A' AND 'z' COLLATE NOCASE")
+            "SELECT * FROM \"readers\" WHERE (\"name\" COLLATE NOCASE) BETWEEN 'A' AND 'z'")
 
         // HalfOpenInterval:  min <= x < max
         let halfOpenInterval = "A"..<"z"
@@ -370,10 +370,10 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
         let closedInterval = "A"..."z"
         XCTAssertEqual(
             sql(dbQueue, tableRequest.filter(closedInterval.contains(Columns.name).collating(.nocase))),
-            "SELECT * FROM \"readers\" WHERE \"name\" BETWEEN 'A' AND 'z' COLLATE NOCASE")
+            "SELECT * FROM \"readers\" WHERE (\"name\" COLLATE NOCASE) BETWEEN 'A' AND 'z'")
         XCTAssertEqual(
             sql(dbQueue, tableRequest.filter { closedInterval.contains($0.name).collating(.nocase) }),
-            "SELECT * FROM \"readers\" WHERE \"name\" BETWEEN 'A' AND 'z' COLLATE NOCASE")
+            "SELECT * FROM \"readers\" WHERE (\"name\" COLLATE NOCASE) BETWEEN 'A' AND 'z'")
 
         // HalfOpenInterval:  min <= x < max
         let halfOpenInterval = "A"..<"z"
@@ -2938,6 +2938,31 @@ class QueryInterfaceExpressionsTests: GRDBTestCase {
             try assertEqualSQL(db, CompoundPrimaryKeyRecord.select(SQLExpression.fastPrimaryKey), """
                 SELECT "rowid" FROM "compoundPrimaryKeyRecord"
                 """)
+        }
+    }
+    
+    func testClosedRangeContainsWithCollationResults() throws {
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.write { db in
+            try db.execute(sql: """
+                CREATE TABLE t(name TEXT);
+                INSERT INTO t VALUES ('Alice'), ('bob'), ('Craig'), ('zoe');
+                """)
+            
+            let name = Column("name")
+            let names = Table("t").select(name, as: String.self).order(name.collating(.nocase))
+            let range = "a"..."cz"
+            
+            // All comparisons are case-insensitive
+            try XCTAssertEqual(
+                names.filter(range.contains(name.collating(.nocase))).fetchAll(db),
+                ["Alice", "bob", "Craig"])
+            try XCTAssertEqual(
+                names.filter(range.contains(name).collating(.nocase)).fetchAll(db),
+                ["Alice", "bob", "Craig"])
+            try XCTAssertEqual(
+                names.filter(!range.contains(name.collating(.nocase))).fetchAll(db),
+                ["zoe"])
         }
     }
 }

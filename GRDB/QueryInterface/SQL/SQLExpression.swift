@@ -702,33 +702,11 @@ extension SQLExpression {
         upperBound: SQLExpression,
         isNegated: Bool = false) -> Self
     {
-        if case let .collated(expression, collationName) = expression.impl {
-            // Prefer: expression BETWEEN lowerBound AND upperBound COLLATE collation
-            // over:   (expression COLLATE collation) BETWEEN lowerBound AND upperBound
-            //
-            // This transformation was introduced in GRDB v0.42.0, for the first
-            // release of the query interface:
-            // https://github.com/groue/GRDB.swift/blob/3b3cb6bdecdfaac6e3d55bb7ecccf22f2749140f/GRDB/FetchRequest/SQLSupport/Collation.swift#L224-L239
-            // The commit is a big squash, and we've lost the original intent.
-            // It is likely just an SQL aesthetic preference of mine.
-            //
-            // According to https://www.sqlite.org/datatype3.html#assigning_collating_sequences_from_sql
-            // this rewriting should not have any functional impact. Yet if any
-            // user complains eventually, we should just remove this rewriting
-            // rule without any resistance.
-            return collated(between(
-                                expression: expression,
-                                lowerBound: lowerBound,
-                                upperBound: upperBound,
-                                isNegated: isNegated),
-                            collationName)
-        } else {
-            return self.init(impl: .between(
-                                expression: expression,
-                                lowerBound: lowerBound,
-                                upperBound: upperBound,
-                                isNegated: isNegated))
-        }
+        self.init(impl: .between(
+                    expression: expression,
+                    lowerBound: lowerBound,
+                    upperBound: upperBound,
+                    isNegated: isNegated))
     }
     
     /// A binary operator.
@@ -737,8 +715,16 @@ extension SQLExpression {
     ///     <lhs> <= <rhs>
     ///     <lhs> LIKE <rhs>
     static func binary(_ op: BinaryOperator, _ lhs: SQLExpression, _ rhs: SQLExpression) -> Self {
-        // See `between(expression:lowerBound:upperBound:isNegated:)` for some
-        // explanation of these rewriting rules.
+        // The transformations below were introduced in GRDB v0.42.0, for the
+        // first release of the query interface:
+        // https://github.com/groue/GRDB.swift/blob/3b3cb6bdecdfaac6e3d55bb7ecccf22f2749140f/GRDB/FetchRequest/SQLSupport/Collation.swift#L224-L239
+        // The commit is a big squash, and we've lost the original intent.
+        // It is likely just an SQL aesthetic preference of mine.
+        //
+        // According to https://www.sqlite.org/datatype3.html#assigning_collating_sequences_from_sql
+        // this rewriting should not have any functional impact. Yet if any
+        // user complains eventually, we should just remove this rewriting
+        // rule without any resistance.
         if case let .collated(lhs, collationName) = lhs.impl {
             // Prefer: lhs <= rhs COLLATE collation
             // over:   (lhs COLLATE collation) <= rhs
@@ -836,7 +822,7 @@ extension SQLExpression {
     ///
     /// See also `SQLExpression.equal(_:_:)`.
     static func compare(_ op: EqualityOperator, _ lhs: SQLExpression, _ rhs: SQLExpression) -> Self {
-        // See `between(expression:lowerBound:upperBound:isNegated:)` for some
+        // See `binary(_:_:_:)` for some
         // explanation of these rewriting rules.
         if case let .collated(lhs, collationName) = lhs.impl {
             // Prefer: lhs = rhs COLLATE collation
@@ -912,6 +898,24 @@ extension SQLExpression {
             // over:   expression IN (...) COLLATE collation
             return .in(.collated(expression, collationName), collection, isNegated: isNegated)
             
+        case let .between(expression: expression, lowerBound: lowerBound, upperBound: upperBound, isNegated: isNegated):
+            // According to https://www.sqlite.org/datatype3.html#assigning_collating_sequences_from_sql
+            //
+            // > The expression "x BETWEEN y and z" is logically equivalent to
+            // > two comparisons "x >= y AND x <= z" and works with respect to
+            // > collating functions as if it were two separate comparisons.
+            //
+            // In "x BETWEEN y AND z COLLATE nocase", the collation applies to z
+            // only, and "x >= y" does not use it.
+            //
+            // Prefer: (expression COLLATE collation) BETWEEN lowerBound AND upperBound
+            // over:   expression BETWEEN lowerBound AND upperBound COLLATE collation
+            return .between(
+                expression: .collated(expression, collationName),
+                lowerBound: lowerBound,
+                upperBound: upperBound,
+                isNegated: isNegated)
+            
         case let .associativeBinary(op, expressions):
             // The expression rewrite performed for the `IN` operator above
             // allows the user to have the following Swift code match the intent:
@@ -920,10 +924,10 @@ extension SQLExpression {
             //      ["foo", "bar"].contains(Column("name")).collating(.nocase)
             //      ["foo", "bar"].contains(Column("name").collating(.nocase))
             //
-            // The BETWEEN case is supported as well (see
-            // `between(expression:lowerBound:upperBound:isNegated:)`):
+            // The expression rewrite performed for the `BETWEEN` operator above
+            // does the same:
             //
-            //      // name BETWEEN 'foo' AND 'bar' COLLATE NOCASE
+            //      // (name COLLATE NOCASE) BETWEEN 'foo' AND 'bar'
             //      ("foo"..."bar").contains(Column("name")).collating(.nocase)
             //      ("foo"..."bar").contains(Column("name").collating(.nocase))
             //
