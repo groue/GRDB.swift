@@ -227,6 +227,8 @@ class SQLExpressionIsConstantTests: GRDBTestCase {
             try XCTAssertEqual([1, 2, 3].contains(TableAlias()[Column("id")]).identifyingRowIDs(db, for: alias), nil)
             try XCTAssertEqual([1, 2, 3].contains(alias[Column("id")]).identifyingRowIDs(db, for: alias), [1, 2, 3])
             try XCTAssertEqual([].contains(alias[Column("id")]).identifyingRowIDs(db, for: alias), [])
+            try XCTAssertEqual(["1", "2"].contains(alias[Column("id")]).identifyingRowIDs(db, for: alias), nil)
+            try XCTAssertEqual([alias[Column("a")], 1.databaseValue].contains(alias[Column("id")]).identifyingRowIDs(db, for: alias), nil)
             try XCTAssertEqual([1, 2, 3].contains(alias[Column("id")] + 1).identifyingRowIDs(db, for: alias), nil)
             
             // SQLExpressionCount
@@ -235,6 +237,9 @@ class SQLExpressionIsConstantTests: GRDBTestCase {
             try XCTAssertEqual((TableAlias()[Column("id")] == 1).identifyingRowIDs(db, for: alias), nil)
             try XCTAssertEqual((alias[Column("id")] == 1).identifyingRowIDs(db, for: alias), [1])
             try XCTAssertEqual((alias[Column("id")] == nil).identifyingRowIDs(db, for: alias), [])
+            try XCTAssertEqual((alias[Column("id")] == "1").identifyingRowIDs(db, for: alias), nil)
+            try XCTAssertEqual(("1" == alias[Column("id")]).identifyingRowIDs(db, for: alias), nil)
+            try XCTAssertEqual((alias[Column("id")] == 1.0).identifyingRowIDs(db, for: alias), [1])
             try XCTAssertEqual(((alias[Column("id")] + 1) == 2).identifyingRowIDs(db, for: alias), nil)
             
             // SQLExpressionFastPrimaryKey

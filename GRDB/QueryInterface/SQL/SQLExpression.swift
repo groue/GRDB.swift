@@ -1569,6 +1569,8 @@ extension SQLExpression {
     ///     WHERE id = 1 OR id = 2                -- [1, 2]
     ///     WHERE id IN (1, 2, 3)                 -- [1, 2, 3]
     ///     WHERE id IN (1, 2) OR rowid IN (2, 3) -- [1, 2, 3]
+    ///     WHERE id = '1'                        -- nil
+    ///     WHERE id IN (1, parentId)             -- nil
     ///     WHERE id > 1                          -- nil
     ///
     /// This method makes it possible to track individual rows identified by
@@ -1626,13 +1628,16 @@ extension SQLExpression {
                let column = try expression.column(db, for: alias),
                try db.columnIsRowID(column, of: alias.tableName)
             {
-                return Set(expressions.compactMap { expression in
-                    if case let .databaseValue(dbValue) = expression.impl {
-                        return Int64.fromDatabaseValue(dbValue)
-                    } else {
+                var result: Set<Int64> = []
+                for expression in expressions {
+                    guard case let .databaseValue(dbValue) = expression.impl,
+                          let rowIDs = dbValue.matchingRowIDs
+                    else {
                         return nil
                     }
-                })
+                    result.formUnion(rowIDs)
+                }
+                return result
             } else {
                 return nil
             }
@@ -1644,24 +1649,14 @@ extension SQLExpression {
                    try db.columnIsRowID(column, of: alias.tableName),
                    case .databaseValue(let dbValue) = rhs.impl
                 {
-                    if let rowID = Int64.fromDatabaseValue(dbValue) {
-                        return [rowID]
-                    } else {
-                        // We miss `rowid = '1'` here, because SQLite would interpret the '1' string as a number
-                        return []
-                    }
+                    return dbValue.matchingRowIDs
                 }
                 
                 if let column = try rhs.column(db, for: alias),
                    try db.columnIsRowID(column, of: alias.tableName),
                    case .databaseValue(let dbValue) = lhs.impl
                 {
-                    if let rowID = Int64.fromDatabaseValue(dbValue) {
-                        return [rowID]
-                    } else {
-                        // We miss `rowid = '1'` here, because SQLite would interpret the '1' string as a number
-                        return []
-                    }
+                    return dbValue.matchingRowIDs
                 }
                 
                 return nil
@@ -2478,5 +2473,23 @@ extension SQLSpecificExpressible {
     /// ```
     public func collating(_ collation: DatabaseCollation) -> SQLExpression {
         .collated(sqlExpression, Database.CollationName(rawValue: collation.name))
+    }
+}
+
+extension DatabaseValue {
+    /// The rowids that are equal to this value, according to SQLite.
+    ///
+    /// The result is nil when we don't know: SQLite applies the INTEGER
+    /// affinity before it compares a rowid with a string, so that
+    /// `rowid = '1'` is true for the row 1. We do not attempt at reproducing
+    /// this conversion.
+    fileprivate var matchingRowIDs: Set<Int64>? {
+        if case .string = storage {
+            return nil
+        }
+        if let rowID = Int64.fromDatabaseValue(self) {
+            return [rowID]
+        }
+        return []
     }
 }
