@@ -618,17 +618,10 @@ extension SQLRelation {
         let selection = try selectionPromise.resolve(db)
         GRDBPrecondition(!selection.isEmpty, "Can't generate SQL with empty selection")
         if selection.count == 1 {
-            guard let count = selection[0].count(distinct: isDistinct) else {
+            guard selection[0].isCountable(distinct: isDistinct) else {
                 return try fetchTrivialCount(db)
             }
-            var countRelation = self.unordered()
-            countRelation.isDistinct = false
-            switch count {
-            case .all:
-                countRelation = countRelation.select(.countAll)
-            case .distinct(let expression):
-                countRelation = countRelation.select(.countDistinct(expression))
-            }
+            let countRelation = unordered().select(.countAll)
             return try QueryInterfaceRequest(relation: countRelation).fetchOne(db)!
         } else {
             // SELECT [DISTINCT] expr1, expr2, ... FROM tableName ...
