@@ -1950,4 +1950,32 @@ class TableRecordUpdateTests: GRDBTestCase {
             }
         }
     }
+    
+    func testRequestUpdateAllWithNamedAlias() throws {
+        struct Player: Codable, PersistableRecord, FetchableRecord {
+            var id: Int64
+            var score: Int
+        }
+        
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY, score INTEGER)")
+            try Player(id: 1, score: 10).insert(db)
+            try Player(id: 2, score: 20).insert(db)
+            
+            let alias = TableAlias<Player>(name: "p")
+            let request = Player.aliased(alias).filter(sql: "p.id = 1")
+            
+            try XCTAssertEqual(request.updateAll(db, Column("score") += 1), 1)
+            XCTAssertEqual(lastSQLQuery, """
+                UPDATE "player" AS "p" SET "score" = "score" + 1 WHERE p.id = 1
+                """)
+            
+            try XCTAssertEqual(request.updateAll(db, onConflict: .ignore, Column("score") += 1), 1)
+            XCTAssertEqual(lastSQLQuery, """
+                UPDATE OR IGNORE "player" AS "p" SET "score" = "score" + 1 WHERE p.id = 1
+                """)
+            
+            try XCTAssertEqual(Player.fetchAll(db).map(\.score), [12, 20])
+        }
+    }
 }
