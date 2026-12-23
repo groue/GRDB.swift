@@ -1086,4 +1086,49 @@ class TableRecordDeleteTests: GRDBTestCase {
             }
         }
     }
+    
+    func testRequestDeleteAllWithNamedAlias() throws {
+        struct Player: Codable, PersistableRecord, FetchableRecord {
+            var id: Int64
+        }
+        
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
+            try Player(id: 1).insert(db)
+            try Player(id: 2).insert(db)
+            
+            let alias = TableAlias<Player>(name: "p")
+            let deletedCount = try Player.aliased(alias).filter(sql: "p.id = 1").deleteAll(db)
+            XCTAssertEqual(lastSQLQuery, """
+                DELETE FROM "player" AS "p" WHERE p.id = 1
+                """)
+            XCTAssertEqual(deletedCount, 1)
+            try XCTAssertEqual(Player.fetchAll(db).map(\.id), [2])
+        }
+    }
+    
+    func testRequestDeleteAndFetchAllWithNamedAlias() throws {
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+        guard Database.sqliteLibVersionNumber >= 3035000 else {
+            throw XCTSkip("RETURNING clause is not available")
+        }
+#else
+        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
+            throw XCTSkip("RETURNING clause is not available")
+        }
+#endif
+        struct Player: Codable, PersistableRecord, FetchableRecord {
+            var id: Int64
+        }
+        
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: "CREATE TABLE player(id INTEGER PRIMARY KEY)")
+            try Player(id: 1).insert(db)
+            try Player(id: 2).insert(db)
+            
+            let alias = TableAlias<Player>(name: "p")
+            let deleted = try Player.aliased(alias).filter(sql: "p.id = 1").deleteAndFetchAll(db)
+            XCTAssertEqual(deleted.map(\.id), [1])
+        }
+    }
 }

@@ -217,7 +217,7 @@ struct SQLQueryGenerator: Refinable {
             let context = SQLGenerationContext(db, aliases: relation.allAliases, ctes: relation.ctes)
             
             var sql = try commonTableExpressionsPrefix(context)
-            sql += try "DELETE FROM " + relation.source.sql(context)
+            sql += try "DELETE FROM " + relation.source.qualifiedTableNameSQL(context)
             
             if let filter = try relation.filterPromise?.resolve(db) {
                 sql += " WHERE "
@@ -305,7 +305,7 @@ struct SQLQueryGenerator: Refinable {
                 sql += "OR \(conflictResolution.rawValue) "
             }
             
-            sql += try relation.source.sql(context)
+            sql += try relation.source.qualifiedTableNameSQL(context)
             
             let updateSQL = try assignments
                 .compactMap { try $0.sql(context) }
@@ -750,6 +750,18 @@ private struct SQLQualifiedSource {
     func sql(_ context: SQLGenerationContext) throws -> String {
         if let aliasName = context.aliasName(for: alias) {
             return "\(tableName.quotedDatabaseIdentifier) \(aliasName.quotedDatabaseIdentifier)"
+        } else {
+            return "\(tableName.quotedDatabaseIdentifier)"
+        }
+    }
+    
+    /// Returns the SQL for `DELETE` and `UPDATE` statements, where, unlike in
+    /// `SELECT` statements, the `AS` keyword is mandatory.
+    ///
+    /// See <https://www.sqlite.org/syntax/qualified-table-name.html>
+    func qualifiedTableNameSQL(_ context: SQLGenerationContext) throws -> String {
+        if let aliasName = context.aliasName(for: alias) {
+            return "\(tableName.quotedDatabaseIdentifier) AS \(aliasName.quotedDatabaseIdentifier)"
         } else {
             return "\(tableName.quotedDatabaseIdentifier)"
         }
