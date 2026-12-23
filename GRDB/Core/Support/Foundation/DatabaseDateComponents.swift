@@ -128,9 +128,12 @@ extension DatabaseDateComponents: DatabaseValueConvertible {
             let minute = dateComponents.minute ?? 0
             let second = dateComponents.second ?? 0
             let nanosecond = dateComponents.nanosecond ?? 0
+            // Don't round up to 1000 milliseconds, because this would generate
+            // an invalid "HH:MM:SS.1000" string.
+            let millisecond = min(Int(round(Double(nanosecond) / 1_000_000.0)), 999)
             timeString = String(
                 format: "%02d:%02d:%02d.%03d",
-                hour, minute, second, Int(round(Double(nanosecond) / 1_000_000.0)))
+                hour, minute, second, millisecond)
         default:
             timeString = nil
         }
