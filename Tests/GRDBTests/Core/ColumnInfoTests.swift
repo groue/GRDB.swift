@@ -391,4 +391,77 @@ class ColumnInfoTests: GRDBTestCase {
             XCTAssertEqual(columnsMain[0].type, "TEXT")
         }
     }
+    
+    func testAttachedDatabaseWithSpecialSchemaNames() throws {
+        #if GRDBCIPHER_USE_ENCRYPTION
+        // Avoid error due to key not being provided:
+        // file is not a database - while executing `ATTACH DATABASE...`
+        throw XCTSkip("This test does not support encrypted databases")
+        #endif
+        
+        let attached = try makeDatabaseQueue(filename: "attached-special")
+        try attached.inDatabase { db in
+            try db.execute(sql: """
+                CREATE TABLE parent(id TEXT NOT NULL PRIMARY KEY);
+                CREATE TABLE child(
+                    id INTEGER NOT NULL PRIMARY KEY,
+                    parentId TEXT REFERENCES parent(id),
+                    name TEXT
+                );
+                CREATE INDEX child_name ON child(name);
+                PRAGMA foreign_keys = OFF;
+                INSERT INTO child (id, parentId, name) VALUES (1, 'missing', 'Arthur');
+                """)
+        }
+        
+        for schemaName in ["my-db", "my db", "select"] {
+            let main = try makeDatabaseQueue(filename: "main-\(schemaName.replacingOccurrences(of: " ", with: "_"))")
+            try main.inDatabase { db in
+                try db.execute(literal: "ATTACH DATABASE \(attached.path) AS \(sql: schemaName.quotedDatabaseIdentifier)")
+                
+                XCTAssertTrue(try db.tableExists("child", in: schemaName))
+                XCTAssertTrue(try db.tableExists("child"))
+                
+                let columns = try db.columns(in: "child", in: schemaName)
+                XCTAssertEqual(columns.map(\.name), ["id", "parentId", "name"])
+                
+                let primaryKey = try db.primaryKey("child", in: schemaName)
+                XCTAssertEqual(primaryKey.columns, ["id"])
+                XCTAssertEqual(primaryKey.rowIDColumn, "id")
+                XCTAssertTrue(primaryKey.isRowID)
+                XCTAssertTrue(primaryKey.tableHasRowID)
+                
+                let indexes = try db.indexes(on: "child", in: schemaName)
+                XCTAssertEqual(indexes.map(\.name), ["child_name"])
+                
+                let foreignKeys = try db.foreignKeys(on: "child", in: schemaName)
+                XCTAssertEqual(foreignKeys.count, 1)
+                XCTAssertEqual(foreignKeys[0].destinationTable, "parent")
+                XCTAssertEqual(foreignKeys[0].originColumns, ["parentId"])
+                XCTAssertEqual(foreignKeys[0].destinationColumns, ["id"])
+                
+                let violations = try Array(db.foreignKeyViolations(in: "child", in: schemaName))
+                XCTAssertEqual(violations.count, 1)
+                XCTAssertEqual(violations[0].originTable, "child")
+                XCTAssertEqual(violations[0].destinationTable, "parent")
+                XCTAssertEqual(violations[0].originRowID, 1)
+                
+                do {
+                    try db.checkForeignKeys(in: "child", in: schemaName)
+                    XCTFail("Expected foreign key violation error for schema \(schemaName)")
+                } catch let error as DatabaseError {
+                    XCTAssertEqual(error.extendedResultCode, .SQLITE_CONSTRAINT_FOREIGNKEY)
+                }
+                
+                let tableInfo = try db.table(for: DatabaseObjectID(name: "child", schemaID: .attached(schemaName)))
+                XCTAssertEqual(tableInfo?.name, "child")
+                
+                let objectID = DatabaseObjectID(name: "child", schemaID: .attached(schemaName))
+                XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(objectID.quotedDatabaseIdentifier)"), 1)
+                
+                let schemaInfo = try db.schema(.attached(schemaName))
+                XCTAssertTrue(schemaInfo.containsObjectNamed("child", ofType: .table))
+            }
+        }
+    }
 }

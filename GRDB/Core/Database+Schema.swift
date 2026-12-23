@@ -186,7 +186,7 @@ extension Database {
         }
         
         guard let tableInfo = try TableInfo
-            .fetchOne(self, sql: "PRAGMA \(table.schemaID.name).table_list(\(table.name.quotedDatabaseIdentifier))")
+            .fetchOne(self, sql: "PRAGMA \(table.schemaID.quotedDatabaseIdentifier).table_list(\(table.name.quotedDatabaseIdentifier))")
         else {
             // table does not exist
             schemaCache[table.schemaID].set(tableInfo: .missing, forTable: table.name)
@@ -662,7 +662,7 @@ extension Database {
         
         let indexes = try Row
             // [seq:0 name:"index" unique:0 origin:"c" partial:0]
-            .fetchAll(self, sql: "PRAGMA \(table.schemaID.name).index_list(\(table.name.quotedDatabaseIdentifier))")
+            .fetchAll(self, sql: "PRAGMA \(table.schemaID.quotedDatabaseIdentifier).index_list(\(table.name.quotedDatabaseIdentifier))")
             .compactMap { row -> IndexInfo? in
                 let indexName: String = row[1]
                 let unique: Bool = row[2]
@@ -671,7 +671,7 @@ extension Database {
                 let indexInfoRows = try Row
                     // [seqno:0 cid:2 name:"column"]
                     .fetchAll(self, sql: """
-                        PRAGMA \(table.schemaID.name).index_info(\(indexName.quotedDatabaseIdentifier))
+                        PRAGMA \(table.schemaID.quotedDatabaseIdentifier).index_info(\(indexName.quotedDatabaseIdentifier))
                         """)
                     // Sort by rank
                     .sorted(by: { ($0[0] as Int) < ($1[0] as Int) })
@@ -779,7 +779,7 @@ extension Database {
             mapping: [(origin: String, destination: String?, seq: Int)])] = []
         var previousId: Int?
         for row in try Row.fetchAll(self, sql: """
-            PRAGMA \(table.schemaID.name).foreign_key_list(\(table.name.quotedDatabaseIdentifier))
+            PRAGMA \(table.schemaID.quotedDatabaseIdentifier).foreign_key_list(\(table.name.quotedDatabaseIdentifier))
             """)
         {
             // row = [id:0 seq:0 table:"parents" from:"parentId" to:"id" on_update:"..." on_delete:"..." match:"..."]
@@ -870,7 +870,7 @@ extension Database {
     
     private func foreignKeyViolations(in table: DatabaseObjectID) throws -> RecordCursor<ForeignKeyViolation> {
         try ForeignKeyViolation.fetchCursor(self, sql: """
-            PRAGMA \(table.schemaID.name).foreign_key_check(\(table.name.quotedDatabaseIdentifier))
+            PRAGMA \(table.schemaID.quotedDatabaseIdentifier).foreign_key_check(\(table.name.quotedDatabaseIdentifier))
             """)
     }
     
@@ -937,7 +937,7 @@ extension Database {
         if let schemaInfo = schemaCache[schemaID].schemaInfo {
             return schemaInfo
         }
-        let schemaInfo = try SchemaInfo(self, schemaTableName: schemaID.schemaTableName)
+        let schemaInfo = try SchemaInfo(self, schemaTableName: schemaID.quotedSchemaTableName)
         schemaCache[schemaID].schemaInfo = schemaInfo
         return schemaInfo
     }
@@ -1075,10 +1075,10 @@ extension Database {
         // 2   | lastName  | TEXT    | 0       | NULL       | 0  | 0
         let columnInfoQuery: String
         if sqlite3_libversion_number() < 3026000 {
-            columnInfoQuery = "PRAGMA \(table.schemaID.name).table_info(\(table.name.quotedDatabaseIdentifier))"
+            columnInfoQuery = "PRAGMA \(table.schemaID.quotedDatabaseIdentifier).table_info(\(table.name.quotedDatabaseIdentifier))"
         } else {
             // Use PRAGMA table_xinfo so that we can load generated columns
-            columnInfoQuery = "PRAGMA \(table.schemaID.name).table_xinfo(\(table.name.quotedDatabaseIdentifier))"
+            columnInfoQuery = "PRAGMA \(table.schemaID.quotedDatabaseIdentifier).table_xinfo(\(table.name.quotedDatabaseIdentifier))"
         }
         let columns = try ColumnInfo
             .fetchAll(self, sql: columnInfoQuery)
@@ -1228,6 +1228,15 @@ public struct DatabaseSchemaID: Hashable, Sendable {
         }
     }
     
+    /// The name of the schema, quoted for safe insertion in an SQL query.
+    var quotedDatabaseIdentifier: String {
+        switch impl {
+        case .main: return "main"
+        case .temp: return "temp"
+        case let .attached(name): return name.quotedDatabaseIdentifier
+        }
+    }
+    
     /// The name of the schema sqlite table.
     ///
     /// For more information, see <https://sqlite.org/schematab.html>
@@ -1236,6 +1245,16 @@ public struct DatabaseSchemaID: Hashable, Sendable {
         case .main: return "sqlite_master"
         case .temp: return "sqlite_temp_master"
         case let .attached(name): return "\(name).sqlite_master"
+        }
+    }
+    
+    /// The name of the schema sqlite table, quoted for safe insertion in an
+    /// SQL query.
+    var quotedSchemaTableName: String {
+        switch impl {
+        case .main: return "sqlite_master"
+        case .temp: return "sqlite_temp_master"
+        case let .attached(name): return "\(name.quotedDatabaseIdentifier).sqlite_master"
         }
     }
     
@@ -1284,7 +1303,7 @@ public struct DatabaseObjectID: Hashable, Sendable {
     /// try db.execute(sql: "SELECT * FROM \(object.quotedDatabaseIdentifier)")
     /// ```
     var quotedDatabaseIdentifier: String {
-        "\(schemaID.name).\(name.quotedDatabaseIdentifier)"
+        "\(schemaID.quotedDatabaseIdentifier).\(name.quotedDatabaseIdentifier)"
     }
 }
 
