@@ -314,4 +314,39 @@ class DatabaseRegionObservationTests: GRDBTestCase {
 //            XCTAssertEqual(notificationCount, 2)
 //        }
 //    }
+    
+    func test_DatabaseRegionObservation_filtered_by_string_or_column_rowID() throws {
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.write { db in
+            try db.execute(sql: """
+                CREATE TABLE node(id INTEGER PRIMARY KEY, parentId INTEGER, name TEXT);
+                INSERT INTO node VALUES (1, NULL, 'a');
+                INSERT INTO node VALUES (2, 2, 'b');
+                """)
+        }
+        
+        let id = Column("id")
+        let requests: [QueryInterfaceRequest<Row>] = [
+            Table("node").filter(id == "2"),
+            Table("node").filter(["1", "2"].contains(id)),
+            Table("node").filter([Column("parentId"), 1.databaseValue].contains(id)),
+        ]
+        
+        for request in requests {
+            try XCTAssertTrue(dbQueue.read(request.fetchAll).contains { $0["id"] == 2 })
+            
+            let countMutex = Mutex(0)
+            let cancellable = DatabaseRegionObservation(tracking: request).start(
+                in: dbQueue,
+                onError: { XCTFail("Unexpected error: \($0)") },
+                onChange: { _ in countMutex.increment() })
+            
+            try withExtendedLifetime(cancellable) {
+                try dbQueue.write { db in
+                    try db.execute(sql: "UPDATE node SET name = name || '.' WHERE id = 2")
+                }
+            }
+            XCTAssertEqual(countMutex.load(), 1)
+        }
+    }
 }
