@@ -4369,7 +4369,7 @@ let count = try Player.fetchCount(db) // Int
 // SELECT COUNT(*) FROM player WHERE email IS NOT NULL
 let count = try Player.filter { $0.email != nil }.fetchCount(db)
 
-// SELECT COUNT(DISTINCT name) FROM player
+// SELECT COUNT(*) FROM (SELECT DISTINCT name FROM player)
 let count = try Player.select(\.name).distinct().fetchCount(db)
 
 // SELECT COUNT(*) FROM (SELECT DISTINCT name, score FROM player)

@@ -111,61 +111,52 @@ extension SQLSelection {
         }
     }
     
-    /// If the selection can be counted, return how to count it.
-    func count(distinct: Bool) -> SQLCount? {
+    /// Returns whether the number of rows that contain this only selection can
+    /// be computed by replacing the selection with `COUNT(*)`.
+    func isCountable(distinct: Bool) -> Bool {
         switch impl {
         case .allColumns:
             // SELECT DISTINCT * FROM tableName ...
             if distinct {
                 // Can't count
-                return nil
+                return false
             }
             
             // SELECT * FROM tableName ...
             // ->
             // SELECT COUNT(*) FROM tableName ...
-            return .all
+            return true
             
         case .allColumnsExcluding:
             // SELECT DISTINCT a, b, c FROM tableName ...
             if distinct {
-                // TODO: if the selection were qualified, and if we had a
-                // database connection, we could detect the case where there
-                // remains only one column, and we could perform a
-                // SELECT COUNT(DISTINCT remainingColumn) FROM tableName
-                //
-                // Since most people will not use `.allColumns(excluding:)`
-                // when they want to select only one column, I guess that
-                // this optimization has little chance to be needed.
-                //
                 // Can't count
-                return nil
+                return false
             }
             
             // SELECT a, b, c FROM tableName ...
             // ->
             // SELECT COUNT(*) FROM tableName ...
-            return .all
+            return true
             
         case .qualifiedAllColumns, .qualifiedAllColumnsExcluding:
-            return nil
+            return false
             
-        case let .expression(expression),
-             let .aliasedExpression(expression, _):
+        case .expression, .aliasedExpression:
+            // SELECT DISTINCT expr FROM tableName ...
             if distinct {
-                // SELECT DISTINCT expr FROM tableName ...
-                // ->
-                // SELECT COUNT(DISTINCT expr) FROM tableName ...
-                return .distinct(expression)
-            } else {
-                // SELECT expr FROM tableName ...
-                // ->
-                // SELECT COUNT(*) FROM tableName ...
-                return .all
+                // Can't count. Particularly, COUNT(DISTINCT expr) would not
+                // count the row that contains NULL.
+                return false
             }
             
+            // SELECT expr FROM tableName ...
+            // ->
+            // SELECT COUNT(*) FROM tableName ...
+            return true
+            
         case .literal:
-            return nil
+            return false
         }
     }
     
@@ -329,14 +320,6 @@ extension [SQLSelection] {
             return acc + count
         }
     }
-}
-
-enum SQLCount {
-    /// Represents `COUNT(*)`
-    case all
-    
-    /// Represents `COUNT(DISTINCT expression)`
-    case distinct(SQLExpression)
 }
 
 // MARK: - SQLSelectable
