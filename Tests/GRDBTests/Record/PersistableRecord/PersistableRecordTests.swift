@@ -3013,4 +3013,42 @@ extension PersistableRecordTests {
             }
         }
     }
+    
+    func test_upsert_WITHOUT_ROWID_without_any_updated_column() throws {
+#if GRDBCUSTOMSQLITE || SQLITE_HAS_CODEC
+        guard Database.sqliteLibVersionNumber >= 3035000 else {
+            throw XCTSkip("UPSERT is not available")
+        }
+#else
+        guard #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) else {
+            throw XCTSkip("UPSERT is not available")
+        }
+#endif
+        
+        struct Membership: Codable, FetchableRecord, PersistableRecord {
+            var playerId: Int64
+            var teamId: Int64
+        }
+        
+        try makeDatabaseQueue().write { db in
+            try db.execute(sql: """
+                CREATE TABLE membership(
+                  playerId INTEGER NOT NULL,
+                  teamId INTEGER NOT NULL,
+                  PRIMARY KEY (playerId, teamId)
+                ) WITHOUT ROWID;
+                """)
+            
+            let membership = Membership(playerId: 1, teamId: 2)
+            for _ in 0..<2 {
+                try membership.upsert(db)
+                XCTAssertEqual(lastSQLQuery, """
+                    INSERT INTO "membership" ("playerId", "teamId") \
+                    VALUES (1,2) \
+                    ON CONFLICT DO UPDATE SET "playerId" = "playerId"
+                    """)
+                try XCTAssertEqual(Membership.fetchCount(db), 1)
+            }
+        }
+    }
 }

@@ -101,24 +101,27 @@ final class DAO<Record: MutablePersistableRecord> {
             .compactMap { try $0.sql(context) }
             .joined(separator: ", ")
         if updateSQL.isEmpty {
-            if !selection.isEmpty {
-                // User has asked that no column was overwritten or updated.
-                // In case of conflict, the upsert would do nothing, and return
-                // nothing: <https://sqlite.org/forum/forumpost/1ead75e2c45de9a5>.
-                //
-                // But we have a RETURNING clause, so we WANT values to be
-                // returned, and we MUST prevent the upsert statement from
-                // return nothing. The RETURNING clause is how, for example, we
-                // fetch the rowid of the upserted record, and feed record
-                // callbacks such as `didInsert`. Not returning any value would
-                // be a GRDB bug.
-                //
-                // So let's make SURE something is returned, and to do so, let's
-                // update one column. The first column of the primary key should
-                // be ok.
-                let column = primaryKey.columns[0].quotedDatabaseIdentifier
-                sql += "\(column) = \(column)"
-            }
+            // There is no column to overwrite or update: either the user has
+            // asked for it, or all columns are part of the primary key or the
+            // conflict target.
+            //
+            // In case of conflict, the upsert would do nothing, and return
+            // nothing: <https://sqlite.org/forum/forumpost/1ead75e2c45de9a5>.
+            //
+            // But if we have a RETURNING clause, we WANT values to be
+            // returned, and we MUST prevent the upsert statement from
+            // return nothing. The RETURNING clause is how, for example, we
+            // fetch the rowid of the upserted record, and feed record
+            // callbacks such as `didInsert`. Not returning any value would
+            // be a GRDB bug.
+            //
+            // And if we don't have a RETURNING clause, we must still generate
+            // valid SQL: `DO UPDATE SET` requires at least one assignment.
+            //
+            // So let's update one column. The first column of the primary key
+            // should be ok.
+            let column = primaryKey.columns[0].quotedDatabaseIdentifier
+            sql += "\(column) = \(column)"
         } else {
             sql += updateSQL
             arguments += context.arguments
