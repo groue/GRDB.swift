@@ -2086,4 +2086,49 @@ extension FetchableRecordDecodableTests {
         XCTAssertEqual(wrapper.model.value, "test")
         XCTAssertEqual(wrapper.otherValue, "bar")
     }
+    
+    func testJSONStrategiesColumn() throws {
+        // JSON encoders and decoders are configured per column,
+        // not per coding key.
+        struct Record: Codable, FetchableRecord, EncodableRecord {
+            struct Info: Codable, Equatable {
+                var date: Date
+            }
+            
+            var firstInfo: Info
+            var secondInfo: Info?
+            
+            static let databaseColumnDecodingStrategy = DatabaseColumnDecodingStrategy.convertFromSnakeCase
+            static let databaseColumnEncodingStrategy = DatabaseColumnEncodingStrategy.convertToSnakeCase
+            
+            static func databaseJSONDecoder(for column: String) -> JSONDecoder {
+                let decoder = JSONDecoder()
+                if column == "first_info" || column == "second_info" {
+                    decoder.dateDecodingStrategy = .secondsSince1970
+                }
+                return decoder
+            }
+            
+            static func databaseJSONEncoder(for column: String) -> JSONEncoder {
+                let encoder = JSONEncoder()
+                if column == "first_info" || column == "second_info" {
+                    encoder.dateEncodingStrategy = .secondsSince1970
+                }
+                return encoder
+            }
+        }
+        
+        let info1 = Record.Info(date: Date(timeIntervalSince1970: 1))
+        let info2 = Record.Info(date: Date(timeIntervalSince1970: 2))
+        
+        let record = try Record(row: ["first_info": #"{"date":1}"#, "second_info": #"{"date":2}"#])
+        XCTAssertEqual(record.firstInfo, info1)
+        XCTAssertEqual(record.secondInfo, info2)
+        
+        let dictionary = try Record(firstInfo: info1, secondInfo: info2).databaseDictionary
+        XCTAssertEqual(dictionary, [
+            "first_info": #"{"date":1}"#.databaseValue,
+            "second_info": #"{"date":2}"#.databaseValue,
+        ])
+    }
 }

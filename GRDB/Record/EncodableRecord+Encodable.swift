@@ -147,8 +147,8 @@ private class RecordEncoder<Record: EncodableRecord>: Encoder {
             } catch is JSONRequiredError {
                 // Encode to JSON
                 try autoreleasepool {
-                    
-                    let jsonData = try Record.databaseJSONEncoder(for: key.stringValue).encode(value)
+                    let column = keyEncodingStrategy.column(forKey: key)
+                    let jsonData = try Record.databaseJSONEncoder(for: column).encode(value)
                     
                     // Store JSON String in the database for easier debugging and
                     // database inspection. Thanks to SQLite weak typing, we won't
