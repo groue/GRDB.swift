@@ -13,10 +13,10 @@ struct SQLiteDateParser {
         }
     }
     
+    /// - parameter length: The number of bytes in the string. It can be greater
+    ///   than `strlen(cString)`, because SQLite strings can embed NUL characters.
     @usableFromInline
     func components(cString: UnsafePointer<CChar>, length: Int) -> DatabaseDateComponents? {
-        assert(strlen(cString) == length)
-        
         // "HH:MM" is the shortest valid string
         guard length >= 5 else { return nil }
         
@@ -183,11 +183,13 @@ struct SQLiteDateParser {
             guard length > 0 else {
                 return nil
             }
-            let char = cString[0]
-            let digit = char - CChar(bitPattern: UInt8(ascii: "0"))
-            guard digit >= 0 && digit <= 9 else {
+            // Any byte can show up here, because SQLite does not guarantee that
+            // strings contain valid UTF-8: prevent arithmetic overflow.
+            let char = UInt8(bitPattern: cString[0])
+            guard char >= UInt8(ascii: "0") && char <= UInt8(ascii: "9") else {
                 return nil
             }
+            let digit = char - UInt8(ascii: "0")
             shift()
             return Int(digit)
         }

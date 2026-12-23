@@ -409,4 +409,25 @@ class FoundationDateTests : GRDBTestCase {
             try assert(db, dateTime(dbDate, .startOfMonth, .month(+1), .day(-1)), equal: "2013-01-31 00:00:00")
         }
     }
+    
+    func testDecodingFromInvalidUTF8() throws {
+        try makeDatabaseQueue().read { db in
+            // "2020-01-01 " followed with one byte that is not valid UTF-8
+            for byte in UInt8(0x80)...0xFF {
+                let hex = "323032302D30312D303120" + String(byte, radix: 16)
+                let sql = "SELECT CAST(x'\(hex)' AS TEXT)"
+                XCTAssertThrowsError(try Date.fetchOne(db, sql: sql))
+                XCTAssertThrowsError(try DatabaseDateComponents.fetchOne(db, sql: sql))
+            }
+        }
+    }
+    
+    func testDecodingFromStringWithEmbeddedNUL() throws {
+        try makeDatabaseQueue().read { db in
+            for string in ["2020-01-01\0", "2020-01-01\0 10:11", "10:11\0"] {
+                XCTAssertThrowsError(try Date.fetchOne(db, sql: "SELECT ?", arguments: [string]))
+                XCTAssertThrowsError(try DatabaseDateComponents.fetchOne(db, sql: "SELECT ?", arguments: [string]))
+            }
+        }
+    }
 }
