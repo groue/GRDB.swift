@@ -117,7 +117,7 @@ struct SQLQueryGenerator: Refinable {
         
         // Optimize statement region. This allows us to track individual rowids,
         // and also find some provably empty requests such as `Player.none()`.
-        statement.databaseRegion = try optimizedSelectedRegion(db, statement.databaseRegion)
+        statement.databaseRegion = try optimizedSelectedRegion(db, statement.databaseRegion, sql: sql)
         
         if !statement.databaseRegion.isEmpty {
             // Unless the statement region is provably empty, also append the
@@ -149,7 +149,12 @@ struct SQLQueryGenerator: Refinable {
     ///
     /// The optimized region allows us to track individual rowids, and also
     /// discard some provably empty requests such as `Player.none()`.
-    private func optimizedSelectedRegion(_ db: Database, _ selectedRegion: DatabaseRegion) throws -> DatabaseRegion {
+    private func optimizedSelectedRegion(
+        _ db: Database,
+        _ selectedRegion: DatabaseRegion,
+        sql: String)
+    throws -> DatabaseRegion
+    {
         var optimizedRegion = selectedRegion
         
         // Give up unless request fetches from a database table
@@ -163,13 +168,62 @@ struct SQLQueryGenerator: Refinable {
         // - Player.filter(Column("id") == 1) // region "player(*)[1]"
         // - Player.filter(ids: [1, 2, 3])    // region "player(*)[1, 2, 3]"
         // - Player.none()                    // region "empty"
+        //
+        // The filter only applies to the source of the relation. If the same
+        // table is also accessed from a joined relation or a subquery, we have
+        // to track the other rows as well:
+        //
+        // - Player.filter(Column("id") == 1).including(optional: Player.captain)
         if let filter = try relation.filterPromise?.resolve(db),
-           let rowIDs = try filter.identifyingRowIDs(db, for: relation.source.alias)
+           let rowIDs = try filter.identifyingRowIDs(db, for: relation.source.alias),
+           try rowIDs.isEmpty || !mayAccessSourceTableTwice(db, sql: sql)
         {
             optimizedRegion = optimizedRegion.tableIntersection(tableName, rowIds: rowIDs)
         }
         
         return optimizedRegion
+    }
+    
+    /// Returns whether the request may access the source table from a joined
+    /// relation, or from a subquery.
+    ///
+    /// This is a best effort. The result may be true even if the table is not
+    /// accessed twice, for example when a subquery feeds from another table.
+    /// Raw SQL snippets that access a table without any `SELECT` keyword, such
+    /// as `1 IN player`, are not detected.
+    ///
+    /// - parameter sql: The SQL of the request.
+    private func mayAccessSourceTableTwice(_ db: Database, sql: String) throws -> Bool {
+        let sourceTableName = relation.source.tableName.lowercased()
+        for tableName in relation.joinedTableNames {
+            if tableName.lowercased() == sourceTableName {
+                return true
+            }
+            if try !db.tableExists(tableName) {
+                // A view or a common table expression
+                return true
+            }
+        }
+        
+        // Look for subqueries in the SQL, because they can be embedded in raw
+        // SQL snippets.
+        let words = sql.utf8.split { byte in
+            // Letters, digits, and underscore. Don't be fooled by identifiers
+            // such as "isSelected".
+            switch byte {
+            case UInt8(ascii: "a")...UInt8(ascii: "z"),
+                 UInt8(ascii: "A")...UInt8(ascii: "Z"),
+                 UInt8(ascii: "0")...UInt8(ascii: "9"),
+                 UInt8(ascii: "_"):
+                return false
+            default:
+                return true
+            }
+        }
+        let selects = words.filter { word in
+            word.count == 6 && Substring(word).uppercased() == "SELECT"
+        }
+        return selects.count > 1
     }
     
     /// If true, executing this query yields at most one row.
@@ -576,6 +630,13 @@ private struct SQLQualifiedRelation: Sendable {
     var allAliases: [TableAliasBase] {
         joins.reduce(into: [source.alias].compactMap { $0 }) {
             $0.append(contentsOf: $1.value.relation.allAliases)
+        }
+    }
+    
+    /// All tables of joined relations, recursively.
+    var joinedTableNames: [String] {
+        joins.values.flatMap { join in
+            [join.relation.source.tableName] + join.relation.joinedTableNames
         }
     }
     
