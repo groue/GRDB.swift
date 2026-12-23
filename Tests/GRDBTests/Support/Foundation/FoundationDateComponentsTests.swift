@@ -726,4 +726,19 @@ class FoundationDateComponentsTests : GRDBTestCase {
         XCTAssertEqual(record.date.format, .YMD)
         XCTAssertEqual(record.date.dateComponents, DateComponents(year: 2018, month: 12, day: 31))
     }
+    
+    func testDatabaseDateComponentsMillisecondsRounding() throws {
+        func string(nanosecond: Int, format: DatabaseDateComponents.Format) -> String? {
+            let dateComponents = DateComponents(
+                year: 1973, month: 9, day: 18,
+                hour: 10, minute: 11, second: 12, nanosecond: nanosecond)
+            return String.fromDatabaseValue(DatabaseDateComponents(dateComponents, format: format).databaseValue)
+        }
+        
+        XCTAssertEqual(string(nanosecond: 998_600_000, format: .HMSS), "10:11:12.999")
+        XCTAssertEqual(string(nanosecond: 999_499_999, format: .HMSS), "10:11:12.999")
+        XCTAssertEqual(string(nanosecond: 999_500_000, format: .HMSS), "10:11:12.999")
+        XCTAssertEqual(string(nanosecond: 999_999_999, format: .HMSS), "10:11:12.999")
+        XCTAssertEqual(string(nanosecond: 999_999_999, format: .YMD_HMSS), "1973-09-18 10:11:12.999")
+    }
 }
