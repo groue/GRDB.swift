@@ -13,6 +13,63 @@ class DatabaseRegionObservationTests: GRDBTestCase {
     }
     #endif
     
+    func test_DatabaseRegionObservation_filtered_by_rowID_and_accessing_other_rows_of_the_same_table() throws {
+        struct Player: TableRecord {
+            static let captain = belongsTo(Player.self, using: ForeignKey(["captainId"]))
+            static let captainView = belongsTo(Table("playerView"), using: ForeignKey(["captainId"], to: ["id"]))
+            static let team = belongsTo(Table("team"), using: ForeignKey(["teamId"]))
+        }
+        
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.write { db in
+            try db.execute(sql: """
+                CREATE TABLE team(id INTEGER PRIMARY KEY, name TEXT);
+                CREATE TABLE player(
+                  id INTEGER PRIMARY KEY,
+                  captainId INTEGER,
+                  teamId INTEGER,
+                  isSelected INTEGER,
+                  name TEXT);
+                CREATE VIEW playerView AS SELECT * FROM player;
+                INSERT INTO team VALUES (1, 'reds');
+                INSERT INTO player VALUES (1, 2, 1, 1, 'Arthur');
+                INSERT INTO player VALUES (2, NULL, 1, 1, 'Barbara');
+                """)
+        }
+        
+        func changesCount(tracking request: some DatabaseRegionConvertible) throws -> Int {
+            let countMutex = Mutex(0)
+            let cancellable = DatabaseRegionObservation(tracking: request).start(
+                in: dbQueue,
+                onError: { XCTFail("Unexpected error: \($0)") },
+                onChange: { _ in countMutex.increment() })
+            
+            try withExtendedLifetime(cancellable) {
+                try dbQueue.write { db in
+                    try db.execute(sql: "UPDATE player SET name = name || '.' WHERE id = 2")
+                }
+            }
+            return countMutex.load()
+        }
+        
+        let player = Player.filter(key: 1)
+        let otherNames = Table("player").filter(Column("id") != 1).select(Column("name"))
+        let maxName: SQL = "(select max(name) from player)"
+        
+        // Requests that access the row 2
+        try XCTAssertEqual(changesCount(tracking: player.including(required: Player.captain)), 1)
+        try XCTAssertEqual(changesCount(tracking: player.including(optional: Player.captain)), 1)
+        try XCTAssertEqual(changesCount(tracking: player.including(required: Player.captainView)), 1)
+        try XCTAssertEqual(changesCount(tracking: player.filter(!otherNames.contains(Column("name")))), 1)
+        try XCTAssertEqual(changesCount(tracking: player.annotated(with: maxName.forKey("maxName"))), 1)
+        
+        // Requests that do not access the row 2
+        try XCTAssertEqual(changesCount(tracking: player), 0)
+        try XCTAssertEqual(changesCount(tracking: player.including(required: Player.team)), 0)
+        try XCTAssertEqual(changesCount(tracking: player.select(Column("name"), Column("isSelected"))), 0)
+        try XCTAssertEqual(changesCount(tracking: Player.none().including(required: Player.captain)), 0)
+    }
+    
     func testDatabaseRegionObservation_FullDatabase() throws {
         let dbQueue = try makeDatabaseQueue()
         try dbQueue.write {
