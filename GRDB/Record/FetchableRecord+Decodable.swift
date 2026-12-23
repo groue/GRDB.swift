@@ -302,7 +302,7 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
                 } else if row.impl.hasNull(atUncheckedIndex: index) {
                     return nil
                 } else {
-                    return try decode(type, fromRow: row, columnAtIndex: index, key: key)
+                    return try decode(type, fromRow: row, columnAtIndex: index, column: column, key: key)
                 }
             }
             
@@ -349,7 +349,7 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
                 } else if let type = T.self as? any DatabaseValueConvertible.Type {
                     return try type.decode(fromRow: row, atUncheckedIndex: index) as! T
                 } else {
-                    return try decode(type, fromRow: row, columnAtIndex: index, key: key)
+                    return try decode(type, fromRow: row, columnAtIndex: index, column: column, key: key)
                 }
             }
             
@@ -476,6 +476,7 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
             _ type: T.Type,
             fromRow row: Row,
             columnAtIndex index: Int,
+            column: String,
             key: Key)
         throws -> T
         where T: Decodable
@@ -499,7 +500,7 @@ private struct _RowDecoder<R: FetchableRecord>: Decoder {
                             debugDescription: "Missing Data"))
                     }
                     return try R
-                        .databaseJSONDecoder(for: key.stringValue)
+                        .databaseJSONDecoder(for: column)
                         .decode(type.self, from: data)
                 }
             }
