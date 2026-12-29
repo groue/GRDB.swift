@@ -17,8 +17,74 @@ private struct Player: Codable, FetchableRecord, PersistableRecord {
     }
 }
 
+private struct IdentifierRecordingPublisher: Publisher {
+    typealias Output = Int
+    typealias Failure = Never
+
+    let receiveIdentifier: (CombineIdentifier) -> Void
+
+    func receive<S: Subscriber>(subscriber: S) where S.Input == Output, S.Failure == Failure {
+        receiveIdentifier(subscriber.combineIdentifier)
+        Empty<Output, Failure>(completeImmediately: false).receive(subscriber: subscriber)
+    }
+}
+
 class DatabaseRegionObservationPublisherTests : XCTestCase {
     
+    func testRecorderCancelsSubscriptionOnDeinitialization() throws {
+        let writer = try DatabaseQueue()
+        try writer.write(Player.createTable)
+
+        var didCancel = false
+        let publisher = DatabaseRegionObservation(tracking: Player.all())
+            .publisher(in: writer)
+            .tryMap(Player.fetchCount)
+            .handleEvents(receiveCancel: { didCancel = true })
+        var recorder: Recorder<Int, Error>? = publisher.record()
+        weak var weakRecorder: Recorder<Int, Error>?
+        weakRecorder = recorder
+        XCTAssertNotNil(weakRecorder)
+
+        recorder = nil
+        XCTAssertNil(weakRecorder)
+        XCTAssertTrue(didCancel)
+    }
+
+    func testRecorderPreservesCombineIdentifier() {
+        var receivedIdentifier: CombineIdentifier?
+        let recorder = IdentifierRecordingPublisher {
+            receivedIdentifier = $0
+        }.record()
+
+        XCTAssertEqual(receivedIdentifier, recorder.combineIdentifier)
+    }
+
+    func testRecorderCancelsDelayedSubscriptionAfterDeallocation() {
+        let queue = DispatchQueue(label: "GRDBTests.Recorder.delayed")
+        let semaphore = DispatchSemaphore(value: 0)
+        queue.async {
+            semaphore.wait()
+        }
+
+        let subscriptionExpectation = expectation(description: "receiveSubscription")
+        let cancelExpectation = expectation(description: "receiveCancel")
+        let subject = PassthroughSubject<Int, Never>()
+
+        var recorder: Recorder<Int, Never>? = subject
+            .handleEvents(
+                receiveSubscription: { _ in subscriptionExpectation.fulfill() },
+                receiveCancel: { cancelExpectation.fulfill() })
+            .subscribe(on: queue)
+            .record()
+        weak var weakRecorder = recorder
+        XCTAssertNotNil(weakRecorder)
+
+        recorder = nil
+        XCTAssertNil(weakRecorder)
+        semaphore.signal()
+        wait(for: [subscriptionExpectation, cancelExpectation], timeout: 5, enforceOrder: true)
+    }
+
     func testChangesNotifications() throws {
         func setUp<Writer: DatabaseWriter>(_ writer: Writer) throws -> Writer {
             try writer.write(Player.createTable)

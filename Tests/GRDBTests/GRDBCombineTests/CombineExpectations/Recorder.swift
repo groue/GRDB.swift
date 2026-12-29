@@ -579,6 +579,34 @@ extension Recorder {
     }
 }
 
+// The recorder owns the subscription so that it can cancel it in deinit.
+// Avoid having the subscription retain the recorder through its downstream.
+private struct WeakRecorderSubscriber<Input, Failure: Error>: Subscriber {
+    let combineIdentifier: CombineIdentifier
+    private weak var recorder: Recorder<Input, Failure>?
+
+    init(recorder: Recorder<Input, Failure>) {
+        self.combineIdentifier = recorder.combineIdentifier
+        self.recorder = recorder
+    }
+
+    func receive(subscription: Subscription) {
+        guard let recorder else {
+            subscription.cancel()
+            return
+        }
+        recorder.receive(subscription: subscription)
+    }
+
+    func receive(_ input: Input) -> Subscribers.Demand {
+        recorder?.receive(input) ?? .none
+    }
+
+    func receive(completion: Subscribers.Completion<Failure>) {
+        recorder?.receive(completion: completion)
+    }
+}
+
 // MARK: - Publisher + Recorder
 
 extension Publisher {
@@ -595,7 +623,7 @@ extension Publisher {
     ///     XCTAssertEqual(elements, ["foo", "bar", "baz"])
     public func record() -> Recorder<Output, Failure> {
         let recorder = Recorder<Output, Failure>()
-        subscribe(recorder)
+        subscribe(WeakRecorderSubscriber(recorder: recorder))
         return recorder
     }
 }
