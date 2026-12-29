@@ -581,10 +581,12 @@ extension Recorder {
 
 // The recorder owns the subscription so that it can cancel it in deinit.
 // Avoid having the subscription retain the recorder through its downstream.
-private final class WeakRecorderSubscriber<Input, Failure: Error>: Subscriber {
+private struct WeakRecorderSubscriber<Input, Failure: Error>: Subscriber {
+    let combineIdentifier: CombineIdentifier
     private weak var recorder: Recorder<Input, Failure>?
 
     init(recorder: Recorder<Input, Failure>) {
+        self.combineIdentifier = recorder.combineIdentifier
         self.recorder = recorder
     }
 
