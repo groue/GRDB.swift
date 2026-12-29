@@ -61,18 +61,11 @@ where Reducer: ValueReducer,
     // dispatch queue because we do not want to lock the database as
     // computations (`map`, `removeDuplicates()`, etc.) are performed.
     //
-    // Despite being protected by the same lock, `DatabaseAccess` and
-    // `NotificationCallbacks` are not merged together. This is because the
-    // observer does not lose `DatabaseAccess` at the same time it
-    // looses `NotificationCallbacks`:
-    //
-    // - In case of cancellation, `NotificationCallbacks` is lost first, and
-    //   `DatabaseAccess` is lost asynchronously, after the observer could
-    //   resign as a transaction observer. See `cancel()`.
-    //
-    // - In case of error, `DatabaseAccess` may be lost synchronously, and
-    //   `NotificationCallbacks` is lost asynchronously, after the error could
-    //   be notified. See error catching clauses.
+    // Both `DatabaseAccess` and `NotificationCallbacks` turn nil when the
+    // observation is cancelled or fails. They are kept separate because
+    // `NotificationCallbacks` is cleared when an error is notified on the
+    // scheduler, whereas `DatabaseAccess` is cleared synchronously when the
+    // error is caught.
     
     /// Ability to access the database
     private struct DatabaseAccess {
@@ -513,10 +506,6 @@ extension ValueConcurrentObserver {
                                     }
                                 }
                             } catch {
-                                let dbPool = self.lock.synchronized { self.databaseAccess?.dbPool }
-                                dbPool?.asyncWriteWithoutTransaction { writerDB in
-                                    self.stopDatabaseObservation(writerDB)
-                                }
                                 self.notifyError(error)
                             }
                         }
@@ -700,10 +689,6 @@ extension ValueConcurrentObserver {
                                 }
                             }
                         } catch {
-                            let dbPool = self.lock.synchronized { self.databaseAccess?.dbPool }
-                            dbPool?.asyncWriteWithoutTransaction { writerDB in
-                                self.stopDatabaseObservation(writerDB)
-                            }
                             self.notifyError(error)
                         }
                     }
@@ -754,7 +739,10 @@ extension ValueConcurrentObserver: TransactionObserver {
         let (events, databaseAccess) = lock.synchronized {
             (notificationCallbacks?.events, self.databaseAccess)
         }
-        guard let events, let databaseAccess else { return /* Cancelled */ }
+        guard let events, let databaseAccess else {
+            stopDatabaseObservation(writerDB)
+            return /* Cancelled or failed */
+        }
         
         events.databaseDidChange?()
         
@@ -861,10 +849,6 @@ extension ValueConcurrentObserver: TransactionObserver {
                     }
                 }
             } catch {
-                let dbPool = self.lock.synchronized { self.databaseAccess?.dbPool }
-                dbPool?.asyncWriteWithoutTransaction { writerDB in
-                    self.stopDatabaseObservation(writerDB)
-                }
                 self.notifyError(error)
             }
         }
@@ -880,28 +864,26 @@ extension ValueConcurrentObserver: TransactionObserver {
 
 extension ValueConcurrentObserver: DatabaseCancellable {
     func cancel() {
-        // Notify cancellation
-        let (events, dbPool): (ValueObservationEvents?, DatabasePool?) = lock.synchronized {
+        // Notify cancellation and release databaseAccess synchronously.
+        // The observer is registered with `.observerLifetime` extent, so
+        // it is automatically removed from the database when deallocated.
+        let events: ValueObservationEvents? = lock.synchronized {
             let events = notificationCallbacks?.events
-            // Set callbacks to nil so that we can't notify anything after
-            // the cancellation.
+            // Set callbacks and databaseAccess to nil so that we don't notify
+            // anything or retain the database pool after cancellation.
             notificationCallbacks = nil
-            return (events, databaseAccess?.dbPool)
+            databaseAccess = nil
+            return events
         }
         
         guard let events else { return /* Cancelled or failed */ }
         events.didCancel?()
-        
-        // Stop observing the database
-        // Do it asynchronously, so that we do not block the current thread:
-        // cancellation may be triggered while a long write access is executing.
-        guard let dbPool else { return /* Failed */ }
-        dbPool.asyncWriteWithoutTransaction { db in
-            self.stopDatabaseObservation(db)
-        }
     }
     
     func notifyError(_ error: Error) {
+        lock.synchronized {
+            databaseAccess = nil
+        }
         scheduler.schedule {
             let events = self.lock.synchronized {
                 let events = self.notificationCallbacks?.events
