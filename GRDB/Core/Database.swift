@@ -454,6 +454,11 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
     /// Support for `beginReadOnly()` and `endReadOnly()`.
     private var readOnlyDepth = 0
     
+    /// Tracks whether `configuration.SQLiteConnectionDidOpen` was called,
+    /// so `SQLiteConnectionDidClose` is only called for connections that
+    /// finished setup.
+    private var didReportConnectionOpen = false
+    
     // MARK: - Initializer
     
     init(
@@ -527,6 +532,7 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         try configuration.setUp(self)
         
         try validateFormat()
+        didReportConnectionOpen = true
         configuration.SQLiteConnectionDidOpen?()
     }
     
@@ -697,7 +703,10 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         }
         
         self.sqliteConnection = nil
-        configuration.SQLiteConnectionDidClose?()
+        if didReportConnectionOpen {
+            didReportConnectionOpen = false
+            configuration.SQLiteConnectionDidClose?()
+        }
     }
     
     /// Closes a connection with `sqlite3_close_v2`. This method is intended for
@@ -736,7 +745,10 @@ public final class Database: CustomStringConvertible, CustomDebugStringConvertib
         }
         
         self.sqliteConnection = nil
-        configuration.SQLiteConnectionDidClose?()
+        if didReportConnectionOpen {
+            didReportConnectionOpen = false
+            configuration.SQLiteConnectionDidClose?()
+        }
     }
     
     // MARK: - Limits

@@ -238,6 +238,7 @@ class DatabaseReaderTests : GRDBTestCase {
             
             waitForExpectations(timeout: 1, handler: nil)
             XCTAssertNotNil(countMutex.load())
+            try dbReader.close()
         }
         
         try test(makeDatabaseQueue())
@@ -267,6 +268,7 @@ class DatabaseReaderTests : GRDBTestCase {
             }
             semaphore.signal()
             waitForExpectations(timeout: 1, handler: nil)
+            try dbReader.close()
         }
         
         try test(makeDatabaseQueue())

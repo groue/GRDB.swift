@@ -565,6 +565,9 @@ class ValueObservationTests: GRDBTestCase {
         XCTAssertEqual(results.count, 2)
         try XCTAssertEqual(results[0].read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM t")! }, 0)
         try XCTAssertEqual(results[1].read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM t")! }, 1)
+        for snapshot in results {
+            try snapshot.close()
+        }
     }
 #endif
     
@@ -719,7 +722,8 @@ class ValueObservationTests: GRDBTestCase {
                     trackingMode: .nonConstantRegionRecordedFromSelection,
                     makeReducer: {
                         AnyValueReducer<Void, Void>(
-                            fetch: { _ in
+                            fetch: { db in
+                                try db.registerAccess(to: Table("t"))
                                 shouldStopObservationMutex.withLock { shouldStopObservation in
                                     if shouldStopObservation {
                                         cancellable = nil /* deallocation */
@@ -765,7 +769,9 @@ class ValueObservationTests: GRDBTestCase {
                     trackingMode: .nonConstantRegionRecordedFromSelection,
                     makeReducer: {
                         AnyValueReducer<Void, Void>(
-                            fetch: { _ in },
+                            fetch: { db in
+                                try db.registerAccess(to: Table("t"))
+                            },
                             value: { _ in
                                 shouldStopObservationMutex.withLock { shouldStopObservation in
                                     if shouldStopObservation {
@@ -1303,12 +1309,7 @@ class ValueObservationTests: GRDBTestCase {
     
     // Regression test for <https://github.com/groue/GRDB.swift/issues/1383>
     func testIssue1383_createWal() throws {
-        let url = testBundle.url(forResource: "Issue1383", withExtension: "sqlite")!
-        // Delete files created by previous test runs
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent().appendingPathComponent("Issue1383.sqlite-wal"))
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent().appendingPathComponent("Issue1383.sqlite-shm"))
-        
-        let dbPool = try DatabasePool(path: url.path)
+        let dbPool = try makeDatabasePool(fromResource: "Issue1383", withExtension: "sqlite")
         let observation = ValueObservation.tracking(Table("t").fetchCount)
         _ = observation.start(
             in: dbPool, scheduling: .immediate,
