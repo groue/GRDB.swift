@@ -115,12 +115,7 @@ class DatabasePoolTests: GRDBTestCase {
     }
 
     func testDatabasePoolCreatesWalShmFromIssue1383() throws {
-        let url = testBundle.url(forResource: "Issue1383", withExtension: "sqlite")!
-        // Delete files created by previous test runs
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent().appendingPathComponent("Issue1383.sqlite-wal"))
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent().appendingPathComponent("Issue1383.sqlite-shm"))
-
-        let dbPool = try DatabasePool(path: url.path)
+        let dbPool = try makeDatabasePool(fromResource: "Issue1383", withExtension: "sqlite")
         try withExtendedLifetime(dbPool) {
             let fm = FileManager()
             XCTAssertTrue(fm.fileExists(atPath: dbPool.path + "-wal"))

@@ -385,6 +385,7 @@ class DatabaseWriterTests : GRDBTestCase {
                 let dbQueue = try DatabaseQueue(path: intoPath, configuration: dbWriter.configuration)
                 let tableExists = try await dbQueue.read { try $0.tableExists("t") }
                 XCTAssertTrue(tableExists)
+                try dbQueue.close()
             }
             try FileManager().removeItem(atPath: intoPath)
         }

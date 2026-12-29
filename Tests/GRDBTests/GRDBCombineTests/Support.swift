@@ -1,7 +1,16 @@
 #if canImport(Combine)
 import Combine
 import Foundation
+import GRDB
 import XCTest
+
+private func closeDatabaseReaders(in value: Any) throws {
+    if let reader = value as? any DatabaseReader {
+        try reader.close()
+    } else if let (reader, _) = value as? (any DatabaseReader, Any) {
+        try reader.close()
+    }
+}
 
 final class Test<Context> {
     // Raise the repeatCount in order to help spotting flaky tests.
@@ -38,7 +47,18 @@ final class Test<Context> {
                 try! FileManager.default.removeItem(at: directoryURL)
             }
             
-            try test(context(directoryURL), i)
+            // Close and release the context inside an inner scope so all
+            // database connections are closed before the directory is removed.
+            try {
+                let ctx = try context(directoryURL)
+                do {
+                    try test(ctx, i)
+                } catch {
+                    try? closeDatabaseReaders(in: ctx)
+                    throw error
+                }
+                try closeDatabaseReaders(in: ctx)
+            }()
         }
         return self
     }
@@ -86,7 +106,18 @@ final class AsyncTest<Context> {
                 try! FileManager.default.removeItem(at: directoryURL)
             }
             
-            try await test(context(directoryURL), i)
+            // Close and release the context inside an inner scope so all
+            // database connections are closed before the directory is removed.
+            try await {
+                let ctx = try await context(directoryURL)
+                do {
+                    try await test(ctx, i)
+                } catch {
+                    try? closeDatabaseReaders(in: ctx)
+                    throw error
+                }
+                try closeDatabaseReaders(in: ctx)
+            }()
         }
         return self
     }

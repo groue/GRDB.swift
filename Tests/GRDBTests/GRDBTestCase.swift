@@ -27,9 +27,71 @@ let logErrorSetup: Void = {
     }
 }()
 
+private final class WeakDatabaseReader: @unchecked Sendable {
+    private weak var object: AnyObject?
+    
+    init(_ reader: any DatabaseReader & AnyObject) {
+        self.object = reader
+    }
+    
+    func close() {
+        try? (object as? any DatabaseReader)?.close()
+    }
+}
+
+private final class OpenConnectionTracker: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var openCount = 0
+    
+    func connectionDidOpen() {
+        condition.lock()
+        openCount += 1
+        condition.unlock()
+    }
+    
+    func connectionDidClose() {
+        condition.lock()
+        openCount -= 1
+        if openCount == 0 {
+            condition.broadcast()
+        }
+        condition.unlock()
+    }
+    
+    func waitForAllConnectionsToClose(timeout: TimeInterval) {
+        let deadline = Date().addingTimeInterval(timeout)
+        condition.lock()
+        defer { condition.unlock() }
+        while openCount > 0 {
+            if !condition.wait(until: deadline) {
+                break
+            }
+        }
+    }
+}
+
 class GRDBTestCase: XCTestCase {
     // The default configuration for tests
     var dbConfiguration: Configuration!
+    
+    private let openedDatabasesMutex = Mutex<[WeakDatabaseReader]>([])
+    private var openConnectionTracker = OpenConnectionTracker()
+    
+    private func trackingConnections(in configuration: Configuration) -> Configuration {
+        var configuration = configuration
+        let tracker = openConnectionTracker
+        let previousDidOpen = configuration.SQLiteConnectionDidOpen
+        let previousDidClose = configuration.SQLiteConnectionDidClose
+        configuration.onConnectionDidOpen {
+            tracker.connectionDidOpen()
+            previousDidOpen?()
+        }
+        configuration.onConnectionDidClose {
+            previousDidClose?()
+            tracker.connectionDidClose()
+        }
+        return configuration
+    }
     
     // Builds a database queue based on dbConfiguration
     func makeDatabaseQueue(filename: String? = nil) throws -> DatabaseQueue {
@@ -40,7 +102,8 @@ class GRDBTestCase: XCTestCase {
     func makeDatabaseQueue(filename: String? = nil, configuration: Configuration) throws -> DatabaseQueue {
         try FileManager.default.createDirectory(atPath: dbDirectoryPath, withIntermediateDirectories: true, attributes: nil)
         let dbPath = (dbDirectoryPath as NSString).appendingPathComponent(filename ?? ProcessInfo.processInfo.globallyUniqueString)
-        let dbQueue = try DatabaseQueue(path: dbPath, configuration: configuration)
+        let dbQueue = try DatabaseQueue(path: dbPath, configuration: trackingConnections(in: configuration))
+        openedDatabasesMutex.withLock { $0.append(WeakDatabaseReader(dbQueue)) }
         try setup(dbQueue)
         return dbQueue
     }
@@ -54,9 +117,24 @@ class GRDBTestCase: XCTestCase {
     func makeDatabasePool(filename: String? = nil, configuration: Configuration) throws -> DatabasePool {
         try FileManager.default.createDirectory(atPath: dbDirectoryPath, withIntermediateDirectories: true, attributes: nil)
         let dbPath = (dbDirectoryPath as NSString).appendingPathComponent(filename ?? ProcessInfo.processInfo.globallyUniqueString)
-        let dbPool = try DatabasePool(path: dbPath, configuration: configuration)
+        let dbPool = try DatabasePool(path: dbPath, configuration: trackingConnections(in: configuration))
+        openedDatabasesMutex.withLock { $0.append(WeakDatabaseReader(dbPool)) }
         try setup(dbPool)
         return dbPool
+    }
+    
+    func makeDatabasePool(
+        fromResource resource: String,
+        withExtension ext: String,
+        configuration: Configuration = Configuration())
+    throws -> DatabasePool
+    {
+        let resourceURL = testBundle.url(forResource: resource, withExtension: ext)!
+        try FileManager.default.createDirectory(atPath: dbDirectoryPath, withIntermediateDirectories: true, attributes: nil)
+        let filename = "\(ProcessInfo.processInfo.globallyUniqueString).\(ext)"
+        let destinationURL = URL(fileURLWithPath: dbDirectoryPath).appendingPathComponent(filename)
+        try FileManager.default.copyItem(at: resourceURL, to: destinationURL)
+        return try makeDatabasePool(filename: filename, configuration: configuration)
     }
     
     // Subclasses can override
@@ -82,6 +160,7 @@ class GRDBTestCase: XCTestCase {
         super.setUp()
         
         _ = logErrorSetup
+        openConnectionTracker = OpenConnectionTracker()
         
         let dbPoolDirectoryName = "GRDBTestCase-\(ProcessInfo.processInfo.globallyUniqueString)"
         dbDirectoryPath = (NSTemporaryDirectory() as NSString).appendingPathComponent(dbPoolDirectoryName)
@@ -137,6 +216,15 @@ class GRDBTestCase: XCTestCase {
     
     override func tearDown() {
         super.tearDown()
+        let databases = openedDatabasesMutex.withLock { databases in
+            let current = databases
+            databases.removeAll()
+            return current
+        }
+        for database in databases {
+            database.close()
+        }
+        openConnectionTracker.waitForAllConnectionsToClose(timeout: 5)
         do { try FileManager.default.removeItem(atPath: dbDirectoryPath) } catch { }
     }
     
