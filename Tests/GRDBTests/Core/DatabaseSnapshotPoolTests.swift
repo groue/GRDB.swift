@@ -294,5 +294,33 @@ final class DatabaseSnapshotPoolTests: GRDBTestCase {
         try dbPool.write(counter.increment)          // 2
         try XCTAssertEqual(snapshot.read(counter.value), 1)
     }
+    
+    func testCloseClosesAllConnectionsIncludingSnapshotHolder() throws {
+        let directoryName = "DatabaseSnapshotPoolCloseTests-\(ProcessInfo.processInfo.globallyUniqueString)"
+        let directoryURL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent(directoryName, isDirectory: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+        
+        let dbPath = directoryURL.appendingPathComponent("db.sqlite").path
+        let dbPool = try DatabasePool(path: dbPath)
+        let counter = try Counter(dbPool: dbPool)    // 0
+        try dbPool.write(counter.increment)          // 1
+        let snapshot = try dbPool.makeSnapshotPool() // locked at 1
+        try XCTAssertEqual(snapshot.read(counter.value), 1)
+        
+        try withExtendedLifetime(snapshot) {
+            try snapshot.close()
+            // After close, closing again is a noop and access throws SQLITE_MISUSE
+            try snapshot.close()
+            do {
+                _ = try snapshot.read(counter.value)
+                XCTFail("Expected Error")
+            } catch DatabaseError.SQLITE_MISUSE { }
+            
+            try dbPool.close()
+            try FileManager.default.removeItem(at: directoryURL)
+        }
+    }
 }
 #endif

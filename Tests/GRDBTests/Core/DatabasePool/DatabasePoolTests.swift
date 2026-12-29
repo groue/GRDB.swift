@@ -455,4 +455,22 @@ class DatabasePoolTests: GRDBTestCase {
         try dbPool.close()
         dbPool.releaseMemory()
     }
+    
+    func testCloseWhileAsyncReadPending() throws {
+        let directoryName = "DatabasePoolCloseAsyncReadTests-\(ProcessInfo.processInfo.globallyUniqueString)"
+        let directoryURL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent(directoryName, isDirectory: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+        
+        let dbPath = directoryURL.appendingPathComponent("db.sqlite").path
+        let dbPool = try DatabasePool(path: dbPath)
+        let expectation = self.expectation(description: "asyncRead")
+        dbPool.asyncRead { _ in
+            expectation.fulfill()
+        }
+        try dbPool.close()
+        try FileManager.default.removeItem(at: directoryURL)
+        wait(for: [expectation], timeout: 5)
+    }
 }

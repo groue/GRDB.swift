@@ -167,7 +167,10 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
     public func asyncRead(
         _ value: @escaping @Sendable (Result<Database, Error>) -> Void
     ) {
-        reader.async { value(.success($0)) }
+        reader.async { db in
+            value(.success(db))
+            withExtendedLifetime(self) { }
+        }
     }
     
     @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
@@ -188,7 +191,10 @@ extension DatabaseSnapshot: DatabaseSnapshotReader {
     public func asyncUnsafeRead(
         _ value: @escaping @Sendable (Result<Database, Error>) -> Void
     ) {
-        reader.async { value(.success($0)) }
+        reader.async { db in
+            value(.success(db))
+            withExtendedLifetime(self) { }
+        }
     }
     
     public func unsafeReentrantRead<T>(_ value: (Database) throws -> T) throws -> T {

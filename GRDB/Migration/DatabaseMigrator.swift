@@ -465,11 +465,16 @@ public struct DatabaseMigrator: Sendable {
                 defer {
                     try? FileManager().removeItem(at: tmpURL)
                 }
-                let tmpDatabase = try DatabaseQueue(path: tmpURL.path, configuration: tmpConfig)
-                return try tmpDatabase.writeWithoutTransaction { db in
-                    try runMigrations(db, upTo: lastAppliedIdentifier)
-                    return try db.schema(.main)
-                }
+                return try {
+                    let tmpDatabase = try DatabaseQueue(path: tmpURL.path, configuration: tmpConfig)
+                    defer {
+                        try? tmpDatabase.close()
+                    }
+                    return try tmpDatabase.writeWithoutTransaction { db in
+                        try runMigrations(db, upTo: lastAppliedIdentifier)
+                        return try db.schema(.main)
+                    }
+                }()
             }()
             
             // Only compare user objects
