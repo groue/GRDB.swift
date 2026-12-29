@@ -11,6 +11,8 @@ public final class DatabasePool {
     /// It is constant, until close() sets it to nil.
     private var readerPool: Pool<SerializedDatabase>?
     
+    private let isClosedMutex: Mutex<Bool>
+    
     let databaseSnapshotCountMutex = Mutex(0)
     
     /// If Database Suspension is enabled, this array contains the necessary `NotificationCenter` observers.
@@ -62,10 +64,16 @@ public final class DatabasePool {
         // an open transaction.
         readerConfiguration.allowsUnsafeTransactions = false
         
+        let isClosedMutex = Mutex(false)
+        self.isClosedMutex = isClosedMutex
+        
         readerPool = Pool(
             maximumCount: configuration.maximumReaderCount,
             qos: configuration.readQoS,
-            makeElement: { [readerConfiguration] index in
+            makeElement: { [readerConfiguration, isClosedMutex] index in
+                if isClosedMutex.load() {
+                    throw DatabaseError.connectionIsClosed()
+                }
                 return try SerializedDatabase(
                     path: path,
                     configuration: readerConfiguration,
@@ -106,6 +114,7 @@ public final class DatabasePool {
         
         // Close reader connections before the writer connection.
         // Context: https://github.com/groue/GRDB.swift/issues/739
+        isClosedMutex.store(true)
         readerPool = nil
     }
     
@@ -199,7 +208,10 @@ extension DatabasePool {
         if configuration.persistentReadOnlyConnections {
             // Keep existing readers
             readerPool?.forEach { reader in
-                reader.async { $0.releaseMemory() }
+                reader.async {
+                    $0.releaseMemory()
+                    withExtendedLifetime(self) { }
+                }
             }
         } else {
             // Release readers memory by eventually closing all reader connections
@@ -208,7 +220,10 @@ extension DatabasePool {
         }
         
         // Release writer memory eventually.
-        writer.async { $0.releaseMemory() }
+        writer.async {
+            $0.releaseMemory()
+            withExtendedLifetime(self) { }
+        }
     }
     
     #if os(iOS)
@@ -280,7 +295,11 @@ extension DatabasePool: DatabaseReader {
             
             // OK writer is closed. Now close readers and
             // eventually prevent any future read access
-            defer { readerPool = nil }
+            isClosedMutex.store(true)
+            defer {
+                readerPool?.removeAll()
+                readerPool = nil
+            }
             
             try readerPool?.forEach { reader in
                 try reader.sync { try $0.close() }
@@ -357,6 +376,7 @@ extension DatabasePool: DatabaseReader {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
+        defer { withExtendedLifetime(self) { } }
         
         return try await readerPool.get { reader in
             try await reader.execute { db in
@@ -401,6 +421,7 @@ extension DatabasePool: DatabaseReader {
                         }
                         assert(!db.isInsideTransaction)
                         releaseReader(.reuse)
+                        withExtendedLifetime(self) { }
                     }
                     do {
                         // The block isolation comes from the DEFERRED transaction.
@@ -437,6 +458,7 @@ extension DatabasePool: DatabaseReader {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
+        defer { withExtendedLifetime(self) { } }
         
         return try await readerPool.get { reader in
             try await reader.execute { db in
@@ -461,6 +483,7 @@ extension DatabasePool: DatabaseReader {
                 reader.async { db in
                     defer {
                         releaseReader(.reuse)
+                        withExtendedLifetime(self) { }
                     }
                     do {
                         try db.clearSchemaCacheIfNeeded()
@@ -570,6 +593,7 @@ extension DatabasePool: DatabaseReader {
                     }
                     assert(!db.isInsideTransaction)
                     releaseReader(.reuse)
+                    withExtendedLifetime(self) { }
                 }
                 do {
                     // https://www.sqlite.org/isolation.html
@@ -701,6 +725,7 @@ extension DatabasePool: DatabaseReader {
             // properly ended. If we'd reuse it, the next read would
             // fail because we'd fail starting a read transaction.
             releaseReader(isInsideTransaction ? .discard : .reuse)
+            withExtendedLifetime(self) { }
         })
     }
     
@@ -724,6 +749,7 @@ extension DatabasePool: DatabaseReader {
                         // properly ended. If we'd reuse it, the next read would
                         // fail because we'd fail starting a read transaction.
                         releaseReader(isInsideTransaction ? .discard : .reuse)
+                        withExtendedLifetime(self) { }
                     })
                 }
             })
@@ -792,7 +818,8 @@ extension DatabasePool: DatabaseWriter {
     public func writeWithoutTransaction<T: Sendable>(
         _ updates: @Sendable (Database) throws -> T
     ) async throws -> T {
-        try await writer.execute(updates)
+        defer { withExtendedLifetime(self) { } }
+        return try await writer.execute(updates)
     }
     
     @_disfavoredOverload // SR-15150 Async overloading in protocol implementation fails
@@ -811,6 +838,7 @@ extension DatabasePool: DatabaseWriter {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
+        defer { withExtendedLifetime(self) { } }
         
         // Pool.barrier does not support async calls (yet?).
         // So we perform cancellation checks just as in
@@ -894,7 +922,10 @@ extension DatabasePool: DatabaseWriter {
     public func asyncWriteWithoutTransaction(
         _ updates: @escaping @Sendable (Database) -> Void
     ) {
-        writer.async(updates)
+        writer.async { db in
+            updates(db)
+            withExtendedLifetime(self) { }
+        }
     }
 }
 

@@ -90,6 +90,8 @@ public final class DatabaseSnapshotPool {
     /// It is constant, until close() sets it to nil.
     private var readerPool: Pool<SerializedDatabase>?
     
+    private let isClosedMutex: Mutex<Bool>
+    
     /// The WAL snapshot
     private let walSnapshot: WALSnapshot
     
@@ -165,10 +167,16 @@ public final class DatabaseSnapshotPool {
         self.path = path
         self.walSnapshot = walSnapshot
         
+        let isClosedMutex = Mutex(false)
+        self.isClosedMutex = isClosedMutex
+        
         readerPool = Pool(
             maximumCount: configuration.maximumReaderCount,
             qos: configuration.readQoS,
-            makeElement: { [configuration] index in
+            makeElement: { [configuration, isClosedMutex] index in
+                if isClosedMutex.load() {
+                    throw DatabaseError.connectionIsClosed()
+                }
                 return try SerializedDatabase(
                     path: path,
                     configuration: configuration,
@@ -221,10 +229,16 @@ public final class DatabaseSnapshotPool {
         self.path = path
         self.walSnapshot = walSnapshot
         
+        let isClosedMutex = Mutex(false)
+        self.isClosedMutex = isClosedMutex
+        
         readerPool = Pool(
             maximumCount: configuration.maximumReaderCount,
             qos: configuration.readQoS,
-            makeElement: { [configuration] index in
+            makeElement: { [configuration, isClosedMutex] index in
+                if isClosedMutex.load() {
+                    throw DatabaseError.connectionIsClosed()
+                }
                 return try SerializedDatabase(
                     path: path,
                     configuration: configuration,
@@ -253,19 +267,34 @@ public final class DatabaseSnapshotPool {
         
         return configuration
     }
+    
+    deinit {
+        isClosedMutex.store(true)
+        readerPool = nil
+    }
 }
 
 extension DatabaseSnapshotPool: @unchecked Sendable { }
 
 extension DatabaseSnapshotPool: DatabaseSnapshotReader {
     public func close() throws {
-        try readerPool?.barrier {
-            defer { readerPool = nil }
-            
-            try readerPool?.forEach { reader in
-                try reader.sync { try $0.close() }
-            }
-        }
+        try throwingFirstError(
+            execute: {
+                try readerPool?.barrier {
+                    isClosedMutex.store(true)
+                    defer {
+                        readerPool?.removeAll()
+                        readerPool = nil
+                    }
+                    
+                    try readerPool?.forEach { reader in
+                        try reader.sync { try $0.close() }
+                    }
+                }
+            },
+            finally: {
+                try snapshotHolder.close()
+            })
     }
     
     public func interrupt() {
@@ -302,6 +331,7 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
         guard let readerPool else {
             throw DatabaseError.connectionIsClosed()
         }
+        defer { withExtendedLifetime(self) { } }
         
         let (reader, releaseReader) = try await readerPool.get()
         var readerCompletion: PoolCompletion?
@@ -333,6 +363,7 @@ extension DatabaseSnapshotPool: DatabaseSnapshotReader {
                 reader.async { db in
                     value(.success(db))
                     releaseReader(self.poolCompletion(db))
+                    withExtendedLifetime(self) { }
                 }
             } catch {
                 value(.failure(error))

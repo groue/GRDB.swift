@@ -257,6 +257,7 @@ extension DatabaseQueue: DatabaseReader {
                 }
                 assert(!db.isInsideTransaction)
                 try? db.endReadOnly()
+                withExtendedLifetime(self) { }
             }
             
             do {
@@ -286,7 +287,10 @@ extension DatabaseQueue: DatabaseReader {
     public func asyncUnsafeRead(
         _ value: @escaping @Sendable (Result<Database, Error>) -> Void
     ) {
-        writer.async { value(.success($0)) }
+        writer.async { db in
+            value(.success(db))
+            withExtendedLifetime(self) { }
+        }
     }
     
     public func unsafeReentrantRead<T>(_ value: (Database) throws -> T) rethrows -> T {
@@ -416,7 +420,10 @@ extension DatabaseQueue: DatabaseWriter {
     public func asyncBarrierWriteWithoutTransaction(
         _ updates: @escaping @Sendable (Result<Database, Error>) -> Void
     ) {
-        writer.async { updates(.success($0)) }
+        writer.async { db in
+            updates(.success(db))
+            withExtendedLifetime(self) { }
+        }
     }
     
     /// Executes database operations, and returns their result after they have
@@ -464,7 +471,10 @@ extension DatabaseQueue: DatabaseWriter {
     public func asyncWriteWithoutTransaction(
         _ updates: @escaping @Sendable (Database) -> Void
     ) {
-        writer.async(updates)
+        writer.async { db in
+            updates(db)
+            withExtendedLifetime(self) { }
+        }
     }
 }
 
