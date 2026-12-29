@@ -1401,4 +1401,125 @@ class ValueObservationTests: GRDBTestCase {
             }
         }
     }
+    
+    func testCancellationReleasesObserverSynchronouslyWhileWriterBlocked() throws {
+        final class Token: @unchecked Sendable { }
+        
+        func test(_ writer: some DatabaseWriter) throws {
+            try writer.write { db in
+                try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
+            }
+            
+            weak var weakToken: Token?
+            let cancellable: AnyDatabaseCancellable
+            do {
+                let token = Token()
+                weakToken = token
+                let observation = ValueObservation.trackingConstantRegion { db in
+                    _ = token
+                    return try Table("t").fetchCount(db)
+                }
+                cancellable = observation.start(
+                    in: writer,
+                    scheduling: .immediate,
+                    onError: { error in
+                        XCTFail("Unexpected error: \(error)")
+                    },
+                    onChange: { _ in })
+            }
+            
+            // Ensure async observation registration on DatabasePool has finished
+            // before blocking the writer queue.
+            try writer.write { _ in }
+            XCTAssertNotNil(weakToken)
+            
+            // Block the writer queue
+            let writerBlocked = DispatchSemaphore(value: 0)
+            let releaseWriter = DispatchSemaphore(value: 0)
+            writer.asyncWriteWithoutTransaction { _ in
+                writerBlocked.signal()
+                releaseWriter.wait()
+            }
+            writerBlocked.wait()
+            
+            // Cancelling must release the observer and its captured state
+            // synchronously without waiting for the writer queue.
+            cancellable.cancel()
+            let tokenAfterCancel = weakToken
+            releaseWriter.signal()
+            try writer.write { _ in }
+            XCTAssertNil(tokenAfterCancel)
+        }
+        
+        try test(makeDatabaseQueue())
+        try test(makeDatabasePool())
+    }
+    
+    func testFetchErrorStopsObservationWhileCancellableRetained() throws {
+        struct TestError: Error { }
+        
+        func test(_ writer: some DatabaseWriter) throws {
+            try writer.write { db in
+                try db.execute(sql: "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)")
+            }
+            
+            let errorExpectation = expectation(description: "error")
+            let changeCountMutex = Mutex(0)
+            let errorCountMutex = Mutex(0)
+            let databaseDidChangeCountMutex = Mutex(0)
+            
+            let observation = ValueObservation
+                .trackingConstantRegion { db -> Int in
+                    let count = try Table("t").fetchCount(db)
+                    if count == 1 {
+                        throw TestError()
+                    }
+                    return count
+                }
+                .handleEvents(databaseDidChange: {
+                    databaseDidChangeCountMutex.increment()
+                })
+            
+            let cancellable = observation.start(
+                in: writer,
+                scheduling: .immediate,
+                onError: { error in
+                    XCTAssertTrue(error is TestError)
+                    errorCountMutex.increment()
+                    errorExpectation.fulfill()
+                },
+                onChange: { _ in
+                    changeCountMutex.increment()
+                })
+            
+            try withExtendedLifetime(cancellable) {
+                XCTAssertEqual(changeCountMutex.load(), 1)
+                
+                // Ensure DatabasePool observation is registered
+                try writer.write { _ in }
+                
+                // First insert triggers reducer error on reduceQueue
+                try writer.write { db in
+                    try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+                }
+                wait(for: [errorExpectation], timeout: 5)
+                XCTAssertEqual(databaseDidChangeCountMutex.load(), 1)
+                
+                // Subsequent writes trigger databaseDidCommit, which
+                // unregisters the failed observer without further events.
+                try writer.write { db in
+                    try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+                }
+                try writer.write { db in
+                    try db.execute(sql: "INSERT INTO t DEFAULT VALUES")
+                }
+                XCTAssertEqual(changeCountMutex.load(), 1)
+                XCTAssertEqual(errorCountMutex.load(), 1)
+                XCTAssertEqual(databaseDidChangeCountMutex.load(), 1)
+            }
+        }
+        
+        try test(makeDatabaseQueue())
+        try test(makeDatabasePool())
+    }
 }
