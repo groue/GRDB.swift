@@ -19,6 +19,25 @@ private struct Player: Codable, FetchableRecord, PersistableRecord {
 
 class DatabaseRegionObservationPublisherTests : XCTestCase {
     
+    func testRecorderCancelsSubscriptionOnDeinitialization() throws {
+        let writer = try DatabaseQueue()
+        try writer.write(Player.createTable)
+
+        var didCancel = false
+        let publisher = DatabaseRegionObservation(tracking: Player.all())
+            .publisher(in: writer)
+            .tryMap(Player.fetchCount)
+            .handleEvents(receiveCancel: { didCancel = true })
+        var recorder: Recorder<Int, Error>? = publisher.record()
+        weak var weakRecorder: Recorder<Int, Error>?
+        weakRecorder = recorder
+        XCTAssertNotNil(weakRecorder)
+
+        recorder = nil
+        XCTAssertNil(weakRecorder)
+        XCTAssertTrue(didCancel)
+    }
+
     func testChangesNotifications() throws {
         func setUp<Writer: DatabaseWriter>(_ writer: Writer) throws -> Writer {
             try writer.write(Player.createTable)
