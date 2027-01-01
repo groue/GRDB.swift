@@ -554,17 +554,34 @@ extension Database {
     }
 }
 
+/// SQL text is keyed by its UTF-8 bytes because SQLite can distinguish strings
+/// that Swift considers canonically equivalent.
+private struct StatementCacheKey: Hashable {
+    let sql: String
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sql.utf8.elementsEqual(rhs.sql.utf8)
+    }
+
+    func hash(into hasher: inout Hasher) {
+        for byte in sql.utf8 {
+            hasher.combine(byte)
+        }
+    }
+}
+
 /// A thread-unsafe statement cache
 struct StatementCache {
     unowned let db: Database
-    private var statements: [String: Statement] = [:]
+    private var statements: [StatementCacheKey: Statement] = [:]
     
     init(database: Database) {
         self.db = database
     }
     
     mutating func statement(_ sql: String) throws -> Statement {
-        if let statement = statements[sql] {
+        let key = StatementCacheKey(sql: sql)
+        if let statement = statements[key] {
             return statement
         }
         
@@ -575,7 +592,7 @@ struct StatementCache {
         //
         // This looks like a perfect match for cached statements.
         let statement = try db.makeStatement(sql: sql, prepFlags: CUnsignedInt(SQLITE_PREPARE_PERSISTENT))
-        statements[sql] = statement
+        statements[key] = statement
         return statement
     }
     
