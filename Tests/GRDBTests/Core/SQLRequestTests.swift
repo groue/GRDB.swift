@@ -46,6 +46,44 @@ class SQLRequestTests: GRDBTestCase {
             XCTAssertTrue(preparedRequest1.statement === preparedRequest2.statement)
         }
     }
+
+    func testCachedSQLRequestDistinguishesCanonicallyEquivalentSQL() throws {
+        let composed = "\u{00E9}"
+        let decomposed = "e\u{0301}"
+
+        for order in [[composed, decomposed], [decomposed, composed]] {
+            let dbQueue = try makeDatabaseQueue()
+            try dbQueue.inDatabase { database in
+                for value in order {
+                    let request = SQLRequest<String>(sql: "SELECT '\(value)'", cached: true)
+                    let result = try request.fetchOne(database)!
+                    XCTAssertEqual(Array(result.utf8), Array(value.utf8))
+                }
+            }
+        }
+
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { database in
+            for value in [composed, decomposed] {
+                let request = SQLRequest<String>(sql: "SELECT '\(value)'")
+                let result = try request.fetchOne(database)!
+                XCTAssertEqual(Array(result.utf8), Array(value.utf8))
+            }
+        }
+    }
+
+    func testCachedSQLRequestRebindsUnicodeArguments() throws {
+        let composed = "\u{00E9}"
+        let decomposed = "e\u{0301}"
+        let dbQueue = try makeDatabaseQueue()
+        try dbQueue.inDatabase { database in
+            for value in [composed, decomposed, composed] {
+                let request = SQLRequest<String>(sql: "SELECT ?", arguments: [value], cached: true)
+                let result = try request.fetchOne(database)!
+                XCTAssertEqual(Array(result.utf8), Array(value.utf8))
+            }
+        }
+    }
     
     func testCachedSQLRequestAfterSchemaChange() throws {
         // SQLite recompiles statements after a schema change, and this can
