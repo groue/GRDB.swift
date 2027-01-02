@@ -396,7 +396,7 @@ let cancellable = hallOfFamePublisher.sink(
 [`writePublisher(receiveOn:updates:)`]: #databasewriterwritepublisherreceiveonupdates
 [`writePublisher(receiveOn:updates:thenRead:)`]: #databasewriterwritepublisherreceiveonupdatesthenread
 [`migratePublisher(_:receiveOn:)`]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasemigrator/migratepublisher(_:receiveon:)
-[configured]: ../README.md#databasepool-configuration
+[configured]: ../README.md#database-configuration
 [database pool]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasepool
 [database queue]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasequeue
 [database snapshot]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/databasesnapshot

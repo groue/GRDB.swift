@@ -2978,7 +2978,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 [Ordered Associations]: #ordered-associations
 [Further Refinements to Associations]: #further-refinements-to-associations
 [The Types of Associations]: #the-types-of-associations
-[FetchableRecord]: ../README.md#fetchablerecord-protocols
+[FetchableRecord]: ../README.md#fetchablerecord-protocol
 [migration]: https://swiftpackageindex.com/groue/GRDB.swift/documentation/grdb/migrations
 [Record]: ../README.md#records
 [Foreign Key Actions]: https://sqlite.org/foreignkeys.html#fk_actions
